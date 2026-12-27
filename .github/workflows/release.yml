@@ -17,8 +17,30 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  find:
+    name: Find the build of this commit on main
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
+    steps:
+      - id: find
+        run: |
+          run_id=$(gh run list --workflow release.yml --branch main --event push --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          [[ -z $run_id ]] && exit
+          available=$(gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '[.artifacts[] | select(.expired | not)] | length')
+          [[ $available != 3 ]] || echo "run-id=$run_id" >>"$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   build:
     name: Build for ${{ matrix.platform }}
+    needs: find
+    if: ${{ !cancelled() && !needs.find.outputs.run-id }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -61,17 +83,24 @@ jobs:
 
   publish:
     name: Draft the GitHub release
-    if: github.ref_type == 'tag'
-    needs: build
+    needs: [find, build]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && (needs.find.outputs.run-id || needs.build.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.find.outputs.run-id || github.run_id }}
+      - run: |
+          for platform in macos windows linux; do
+            ls dist/OnlyCode-"${GITHUB_REF_NAME#v}"-"$platform"-*
+          done
       - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
