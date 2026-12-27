@@ -91,9 +91,11 @@ fn opens_changes_in_tabs(cx: &mut TestAppContext) {
     assert!(is_shown("active-tab-0", cx) && is_shown("diff-tab-0", cx));
     #[cfg(target_os = "macos")]
     assert!(cx.debug_bounds("active-tab-0").unwrap().left() > px(80.));
-    keys("secondary-alt-b", cx);
-    assert!(!is_shown("sidebar", cx) && is_shown("icon-markdown", cx));
-    keys("secondary-alt-b", cx);
+    keys("secondary-b", cx);
+    rest(cx);
+    assert!(!is_shown("left-column", cx) && is_shown("icon-markdown", cx));
+    keys("secondary-b", cx);
+    rest(cx);
 
     keys("f4", cx);
     assert!(is_shown("tab-0", cx) && is_shown("active-tab-1", cx));

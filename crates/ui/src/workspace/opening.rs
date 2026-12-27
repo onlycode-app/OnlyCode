@@ -7,6 +7,7 @@ use super::Workspace;
 use crate::{
     menu::{NewProject, OpenFolder},
     open_tabs::OpenTabs,
+    pane::Pane,
     project_sheet::{Event, ProjectSheet},
     projects,
     review::Review,
@@ -74,7 +75,7 @@ impl Workspace {
                 Ok(project) => {
                     self.close_sheet(window, cx);
                     self.open_project(Ok(project), Some(saved.name.clone()), cx);
-                    self.show_sidebar(cx);
+                    self.show_pane(Pane::Files, window, cx);
                 }
                 Err(error) => {
                     sheet.update(cx, |sheet, cx| sheet.show_problem(error.to_string(), cx));

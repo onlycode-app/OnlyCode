@@ -4,7 +4,7 @@ use gpui::{Context, Div, MouseButton, OwnedMenu, Pixels, Window, deferred, div, 
 
 use crate::theme;
 
-pub const HEIGHT: Pixels = px(30.);
+pub const HEIGHT: Pixels = px(28.);
 
 #[derive(Default)]
 pub struct MenuBar {

@@ -1,7 +1,7 @@
 use gpui::{App, Menu, MenuItem, actions};
 use project::Whitespace;
 
-use crate::settings;
+use crate::{pane::Pane, panes::Panes, settings};
 
 actions!(
     onlycode,
@@ -28,12 +28,13 @@ actions!(
         ResetZoom,
         RevertChange,
         Save,
-        ShowChanges,
-        ShowFiles,
         ToggleAutosave,
         ToggleChat,
+        ToggleFiles,
         ToggleFolds,
+        ToggleGit,
         ToggleReviewed,
+        ToggleSecondarySidebar,
         ToggleSidebar,
         ToggleWhitespace,
         ToggleWrap,
@@ -44,14 +45,14 @@ actions!(
     ]
 );
 
-pub fn update(cx: &mut App) {
+pub fn update(panes: &Panes, cx: &mut App) {
     cx.set_menus([
         Menu::new("OnlyCode").items([MenuItem::action("Quit OnlyCode", Quit)]),
         Menu::new("File").items([
             MenuItem::action("New Project…", NewProject),
             MenuItem::action("Open Folder…", OpenFolder),
             MenuItem::action("Save", Save),
-            MenuItem::action("Autosave", ToggleAutosave).checked(settings::get(cx).autosaves),
+            autosave(cx),
             MenuItem::action("Close Tab", CloseTab),
         ]),
         Menu::new("Edit").items([
@@ -61,7 +62,7 @@ pub fn update(cx: &mut App) {
             MenuItem::action("Copy", Copy),
             MenuItem::action("Find…", Find),
         ]),
-        view_menu(),
+        view_menu(panes),
         review_menu(cx),
         Menu::new("Window").items([
             MenuItem::action("Next Tab", NextTab),
@@ -70,23 +71,56 @@ pub fn update(cx: &mut App) {
     ]);
 }
 
-fn view_menu() -> Menu {
-    Menu::new("View").items([
-        MenuItem::action("Files", ShowFiles),
-        MenuItem::action("Git", ShowChanges),
-        MenuItem::action("Show or Hide Chats", ToggleChat),
-        MenuItem::action("Show or Hide Files and Git", ToggleSidebar),
+fn view_menu(panes: &Panes) -> Menu {
+    let toggles = Pane::ALL.map(|pane| MenuItem::Action {
+        name: pane.label().into(),
+        action: pane.action(),
+        os_action: None,
+        checked: panes.is_shown(pane),
+        disabled: false,
+    });
+    let others = [
         MenuItem::separator(),
+        MenuItem::action("Show or Hide Sidebar", ToggleSidebar),
+        MenuItem::action("Show or Hide Secondary Sidebar", ToggleSecondarySidebar),
+        MenuItem::separator(),
+    ];
+    let items = toggles.into_iter().chain(others).chain(code_sizes());
+    Menu::new("View").items(items)
+}
+
+pub fn settings_items(cx: &App) -> Vec<MenuItem> {
+    let mut items = vec![autosave(cx)];
+    items.extend(code_toggles(cx));
+    items.push(MenuItem::separator());
+    items.extend(code_sizes());
+    items
+}
+
+fn autosave(cx: &App) -> MenuItem {
+    MenuItem::action("Autosave", ToggleAutosave).checked(settings::get(cx).autosaves)
+}
+
+fn code_sizes() -> [MenuItem; 3] {
+    [
         MenuItem::action("Bigger Code", ZoomIn),
         MenuItem::action("Smaller Code", ZoomOut),
         MenuItem::action("Default Code Size", ResetZoom),
-    ])
+    ]
+}
+
+fn code_toggles(cx: &App) -> [MenuItem; 3] {
+    let settings = settings::get(cx);
+    let ignores_whitespace = settings.whitespace == Whitespace::Ignored;
+    [
+        MenuItem::action("Hide Unchanged Lines", ToggleFolds).checked(settings.folds_lines),
+        MenuItem::action("Wrap Long Lines", ToggleWrap).checked(settings.wraps_lines),
+        MenuItem::action("Ignore Whitespace", ToggleWhitespace).checked(ignores_whitespace),
+    ]
 }
 
 fn review_menu(cx: &App) -> Menu {
-    let settings = settings::get(cx);
-    let ignores_whitespace = settings.whitespace == Whitespace::Ignored;
-    Menu::new("Review").items([
+    let items = [
         MenuItem::action("Mark as Reviewed", ToggleReviewed),
         MenuItem::action("Revert Change", RevertChange),
         MenuItem::action("Commit", CommitChanges),
@@ -97,8 +131,6 @@ fn review_menu(cx: &App) -> Menu {
         MenuItem::action("Previous File", PreviousFile),
         MenuItem::action("Open File", OpenFile),
         MenuItem::separator(),
-        MenuItem::action("Hide Unchanged Lines", ToggleFolds).checked(settings.folds_lines),
-        MenuItem::action("Wrap Long Lines", ToggleWrap).checked(settings.wraps_lines),
-        MenuItem::action("Ignore Whitespace", ToggleWhitespace).checked(ignores_whitespace),
-    ])
+    ];
+    Menu::new("Review").items(items.into_iter().chain(code_toggles(cx)))
 }

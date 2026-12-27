@@ -9,7 +9,9 @@ use crate::{
     button, icon,
     menu::NewProject,
     motion::QUICK,
-    projects, theme,
+    projects,
+    scale::{PADDING, SMALL_TEXT},
+    theme,
     workspace::{OpenChat, Workspace},
 };
 
@@ -41,10 +43,11 @@ pub fn render_heading(cx: &mut Context<Workspace>) -> Div {
         .flex()
         .items_center()
         .justify_between()
-        .pl_4()
-        .pr_3()
-        .pt_5()
+        .pl(PADDING)
+        .pr_2()
+        .pt_3()
         .pb_1()
+        .text_size(SMALL_TEXT)
         .text_color(theme::icon())
         .child("Projects")
         .child(

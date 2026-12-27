@@ -41,13 +41,13 @@ fn shows_the_full_name_of_a_cut_name_on_hover(cx: &mut TestAppContext) {
     wait(Duration::from_millis(1), cx);
     let label = full_name(cx).unwrap();
     let row = cx.debug_bounds("entry-0").unwrap();
-    let sidebar = cx.debug_bounds("sidebar").unwrap();
-    assert!(label.left() < row.left() && label.right() < sidebar.right());
+    let sidebar = cx.debug_bounds("left-column").unwrap();
+    assert!(label.left() < row.left() && label.right() > sidebar.right());
     assert_eq!([label.top(), label.bottom()], [row.top(), row.bottom()]);
 
     hover(point(label.left() + px(2.), label.center().y), cx);
     assert!(full_name(cx).is_some());
-    let outside = cx.debug_bounds("sidebar").unwrap().origin - point(px(100.), px(0.));
+    let outside = cx.debug_bounds("left-column").unwrap().top_right() + point(px(300.), px(0.));
     hover(outside, cx);
     assert!(full_name(cx).is_none());
     hover_entry("entry-1", cx);
@@ -116,7 +116,7 @@ fn fits_the_sidebar_to_the_visible_names(cx: &mut TestAppContext) {
     let cx = &mut window;
     cx.simulate_resize(size(px(1600.), px(400.)));
     cx.run_until_parked();
-    let handle = cx.debug_bounds("resize-sidebar").unwrap().center();
+    let handle = cx.debug_bounds("resize-left-column").unwrap().center();
     let double_click = |cx: &mut VisualTestContext, position| {
         let modifiers = Modifiers::default();
         cx.simulate_mouse_down(position, MouseButton::Left, modifiers);
@@ -129,7 +129,7 @@ fn fits_the_sidebar_to_the_visible_names(cx: &mut TestAppContext) {
         cx.run_until_parked();
     };
     cx.simulate_click(handle, Modifiers::default());
-    assert_eq!(sidebar_width(cx), sidebar::DEFAULT_WIDTH);
+    assert_eq!(sidebar_width(cx), DEFAULT_WIDTH);
 
     double_click(cx, handle);
     let fitted = sidebar_width(cx);
@@ -148,7 +148,7 @@ fn fits_the_sidebar_to_the_visible_names(cx: &mut TestAppContext) {
         ..Default::default()
     });
     cx.run_until_parked();
-    let handle = cx.debug_bounds("resize-sidebar").unwrap().center();
+    let handle = cx.debug_bounds("resize-left-column").unwrap().center();
     double_click(cx, handle);
     assert!(sidebar_width(cx) > fitted);
 }
@@ -166,6 +166,7 @@ fn keeps_the_full_name_inside_the_smallest_window(cx: &mut TestAppContext) {
     wait(SHOW_DELAY, cx);
     let label = full_name(cx).unwrap();
     let width = smallest.unwrap().width;
-    assert_eq!(label.size.width, width - crate::island::MARGIN * 2.);
-    assert!(label.left() >= px(0.) && label.right() <= width);
+    let bar = bounds("activity-bar", cx);
+    assert!(label.left() > bar.right());
+    assert_eq!(label.right(), width - crate::island::MARGIN);
 }

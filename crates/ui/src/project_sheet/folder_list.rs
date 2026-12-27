@@ -8,12 +8,12 @@ use gpui::{
 };
 
 use super::ProjectSheet;
-use crate::{icon, motion::QUICK, theme};
+use crate::{icon, motion::QUICK, scale::SMALL_TEXT, theme};
 
 const FOLDER: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/folder.svg");
 const PLUS: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/plus.svg");
 const REMOVE: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/x.svg");
-const ROW_HEIGHT: Pixels = px(55.);
+const ROW_HEIGHT: Pixels = px(48.);
 const VERBATIM_PREFIX: &str = r"\\?\";
 
 impl ProjectSheet {
@@ -104,7 +104,7 @@ fn render_folder(index: usize, folder: &Path, cx: &mut Context<ProjectSheet>) ->
                 .child(
                     div()
                         .truncate()
-                        .text_xs()
+                        .text_size(SMALL_TEXT)
                         .text_color(theme::line_number())
                         .child(describe(folder, env::home_dir().as_deref())),
                 ),

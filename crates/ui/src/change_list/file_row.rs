@@ -9,9 +9,9 @@ use project::{Change, Status};
 use super::{MARK_SIZE, ROW_LEFT, render_action, render_mark};
 use crate::{
     checkbox::{self, Mark},
-    entry_list::ROW_HEIGHT,
     file_icon,
     menu::ToggleReviewed,
+    scale::ROW_HEIGHT,
     sidebar::ROW_PADDING,
     source_control::{menus, rows::Group},
     theme, tooltip,

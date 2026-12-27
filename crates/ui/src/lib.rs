@@ -1,12 +1,17 @@
+mod activity_bar;
 mod button;
 mod change_list;
 mod chat_sidebar;
 mod checkbox;
 mod code;
 mod diff_view;
+mod dock;
+mod dragging;
+
 mod entry_icon;
 mod entry_list;
 mod entry_name;
+mod explorer;
 mod file_icon;
 mod file_view;
 mod highlighting;
@@ -20,12 +25,15 @@ mod motion;
 mod open_tabs;
 #[cfg(test)]
 mod painting;
+mod pane;
+mod panes;
 mod picker;
 mod popup;
 mod project_sheet;
 mod projects;
 mod reveal;
 mod review;
+mod scale;
 mod settings;
 mod shortcut;
 mod sidebar;
@@ -37,7 +45,9 @@ mod tab_folder;
 mod text_field;
 mod theme;
 mod tooltip;
+
 mod watching;
+mod window_drag;
 mod window_options;
 mod workspace;
 
@@ -61,7 +71,6 @@ pub fn run(folder: Option<PathBuf>) {
 fn start(folder: Option<PathBuf>, library: Option<Library>, cx: &mut App) {
     keymap::init(cx);
     file_icon::init(cx);
-    menu::update(cx);
     let loading = projects::init(library, cx);
     open_main_window(folder, loading, cx);
     cx.activate(true);

@@ -5,6 +5,7 @@ use crate::{
     diff_view::DiffView,
     keymap::{DIFF_CONTEXT, SEARCH_CONTEXT},
     menu::*,
+    pane::Pane,
     settings::{self, Settings},
 };
 
@@ -44,18 +45,28 @@ impl Workspace {
 
     fn handle_panel_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         root.on_action(cx.listener(|this, _: &HideFullName, window, cx| {
+            if cx.stop_active_drag(window) {
+                return;
+            }
             this.stop_typing(window, cx);
             this.dismiss(cx);
         }))
-        .on_action(cx.listener(|this, _: &ToggleChat, _, cx| this.toggle_chat(cx)))
-        .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
+        .on_action(cx.listener(|this, _: &ToggleChat, window, cx| {
+            this.toggle_pane(Pane::Chats, window, cx);
+        }))
+        .on_action(cx.listener(|this, _: &ToggleSidebar, window, cx| {
+            this.toggle_side(this.panes.sidebar_side(), window, cx);
+        }))
+        .on_action(cx.listener(|this, _: &ToggleSecondarySidebar, window, cx| {
+            this.toggle_side(this.panes.sidebar_side().other(), window, cx);
+        }))
         .on_action(cx.listener(|this, _: &UndoRevert, _, cx| this.undo_revert(cx)))
         .on_action(cx.listener(|this, _: &CommitChanges, _, cx| this.commit_selected(cx)))
-        .on_action(cx.listener(|this, _: &ShowFiles, _, cx| {
-            this.show_sidebar(cx);
+        .on_action(cx.listener(|this, _: &ToggleFiles, window, cx| {
+            this.toggle_pane(Pane::Files, window, cx);
         }))
-        .on_action(cx.listener(|this, _: &ShowChanges, _, cx| {
-            this.show_sidebar(cx);
+        .on_action(cx.listener(|this, _: &ToggleGit, window, cx| {
+            this.toggle_pane(Pane::Git, window, cx);
         }))
     }
 
@@ -83,7 +94,7 @@ impl Workspace {
     pub fn change_settings(&mut self, cx: &mut Context<Self>, update: impl FnOnce(&mut Settings)) {
         let last = settings::get(cx).whitespace;
         settings::change(cx, update);
-        crate::menu::update(cx);
+        self.update_menu(cx);
         if settings::get(cx).whitespace != last {
             self.refresh_changes(cx).detach();
         }

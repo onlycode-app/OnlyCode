@@ -11,10 +11,10 @@ use std::{
     rc::Rc,
 };
 
-use gpui::{App, Context, Div, Entity, Focusable, Window, div, prelude::*};
+use gpui::{App, Context, Div, Entity, Focusable, Window, prelude::*};
 use project::Repository;
 
-use crate::{change_list, text_field::TextField, workspace::Workspace};
+use crate::{change_list, island, sidebar::Header, text_field::TextField, workspace::Workspace};
 use choice::Menu;
 use rows::{Group, Row};
 
@@ -90,17 +90,15 @@ impl SourceControl {
     }
 }
 
-pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
+pub fn render(workspace: &Workspace, header: Header, cx: &mut Context<Workspace>) -> Div {
     let control = &workspace.source_control;
     let repository = control.selected();
     let commit_box = repository.map(|repository| commit_box::render(control, repository, cx));
     let menu = control.menu.as_ref().map(|menu| menu.render(cx));
-    div()
-        .flex_1()
-        .min_h_0()
-        .flex()
-        .flex_col()
-        .child(header::render(repository, cx))
+    island::render()
+        .debug_selector(|| "changes".into())
+        .pb_2()
+        .child(header::render(repository, header, cx))
         .children(commit_box)
         .child(change_list::render(workspace, cx))
         .children(menu)

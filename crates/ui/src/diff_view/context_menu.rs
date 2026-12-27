@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use super::{DiffView, Event, side::Side};
-use crate::theme;
+use crate::{scale, theme};
 
 #[derive(Clone)]
 pub struct ContextMenu {
@@ -68,7 +68,7 @@ impl DiffView {
     pub(super) fn render_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let menu = self.menu.as_ref()?;
         let items = self.menu_items(menu.change.is_some()).into_iter();
-        let list = div()
+        let list = scale::apply(div())
             .debug_selector(|| "context-menu".into())
             .occlude()
             .min_w(px(180.))
@@ -77,8 +77,6 @@ impl DiffView {
             .border_1()
             .border_color(theme::border())
             .bg(theme::background())
-            .font_family(".SystemUIFont")
-            .text_sm()
             .on_mouse_down_out(cx.listener(|view, _, _, cx| {
                 view.close_menu(cx);
             }))

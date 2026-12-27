@@ -1,7 +1,8 @@
 use gpui::{App, Global};
 use project::Whitespace;
 
-const FONT_SIZE: f32 = 13.;
+use crate::scale;
+
 const FONT_SIZES: std::ops::RangeInclusive<f32> = 10.0..=24.0;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -18,7 +19,7 @@ impl Global for Settings {}
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            font_size: FONT_SIZE,
+            font_size: scale::CODE,
             wraps_lines: true,
             folds_lines: true,
             whitespace: Whitespace::Compared,
@@ -33,7 +34,7 @@ impl Settings {
     }
 
     pub fn reset_zoom(&mut self) {
-        self.font_size = FONT_SIZE;
+        self.font_size = scale::CODE;
     }
 
     pub fn toggle_folds(&mut self) {

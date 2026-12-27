@@ -14,7 +14,7 @@ use crate::{
     settings, theme,
 };
 
-pub const TEXT_LEFT: gpui::Pixels = px(20.);
+pub const TEXT_LEFT: gpui::Pixels = px(12.);
 pub const TEXT_RIGHT: gpui::Pixels = px(12.);
 const REVIEWED_OPACITY: f32 = 0.7;
 

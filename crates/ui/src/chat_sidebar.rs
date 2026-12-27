@@ -3,15 +3,14 @@ mod projects;
 use gpui::{Context, Div, Pixels, Stateful, div, prelude::*, px};
 
 use crate::{
-    icon,
-    island::{self, MARGIN},
+    icon, island,
+    pane::Pane,
+    sidebar::{self, Header},
     theme,
     workspace::Workspace,
 };
 
-pub const WIDTH: Pixels = px(260.);
-const ROW_HEIGHT: Pixels = px(30.);
-const WINDOW_BUTTONS_HEIGHT: Pixels = px(50.);
+const ROW_HEIGHT: Pixels = px(24.);
 const NEW_CHAT: Action = Action {
     label: "New chat",
     icon: (
@@ -35,26 +34,19 @@ const ACTIONS: [Action; 2] = [
         ),
     },
 ];
-const SETTINGS: Action = Action {
-    label: "Settings",
-    icon: (
-        "settings",
-        include_bytes!("../../../assets/icons/interface/svgs/settings.svg"),
-    ),
-};
-
 struct Action {
     label: &'static str,
     icon: (&'static str, &'static [u8]),
 }
 
-pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> impl IntoElement + use<> {
+pub fn render(workspace: &Workspace, header: Header, cx: &mut Context<Workspace>) -> Div {
     island::render()
-        .w(WIDTH)
-        .flex_none()
         .debug_selector(|| "chat-sidebar".into())
-        .ml(MARGIN)
-        .pt(WINDOW_BUTTONS_HEIGHT)
+        .child(
+            header
+                .render(Pane::Chats)
+                .child(sidebar::render_title("Chats".into())),
+        )
         .child(
             div()
                 .px_2()
@@ -63,7 +55,6 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> impl IntoEl
         )
         .child(projects::render_heading(cx))
         .child(projects::render(workspace, cx))
-        .child(div().p_2().child(render_action(SETTINGS)))
 }
 
 fn render_row(id: impl Into<gpui::ElementId>) -> Stateful<Div> {

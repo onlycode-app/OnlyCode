@@ -1,24 +1,44 @@
 use std::io;
 
 use gpui::{App, Global};
-use project::{Library, SavedProject};
+use project::{Layout, Library, SavedProject};
 
 #[derive(Default)]
 struct Projects {
     library: Option<Library>,
     saved: Vec<SavedProject>,
+    layout: Option<Layout>,
 }
 
 impl Global for Projects {}
 
 pub fn init(library: Option<Library>, cx: &mut App) -> io::Result<()> {
     let saved = library.as_ref().map_or(Ok(Vec::new()), Library::read);
-    let (saved, result) = match saved {
-        Ok(saved) => (saved, Ok(())),
-        Err(error) => (Vec::new(), Err(error)),
-    };
-    cx.set_global(Projects { library, saved });
-    result
+    let layout = library.as_ref().map_or(Ok(None), Library::read_layout);
+    let (saved, saved_result) = split(saved);
+    let (layout, layout_result) = split(layout);
+    cx.set_global(Projects {
+        library,
+        saved,
+        layout,
+    });
+    saved_result.and(layout_result)
+}
+
+fn split<T: Default>(result: io::Result<T>) -> (T, io::Result<()>) {
+    match result {
+        Ok(value) => (value, Ok(())),
+        Err(error) => (T::default(), Err(error)),
+    }
+}
+
+pub fn layout(cx: &App) -> Option<&Layout> {
+    cx.global::<Projects>().layout.as_ref()
+}
+
+pub fn save_layout(layout: &Layout, cx: &App) -> io::Result<()> {
+    let library = cx.global::<Projects>().library.as_ref();
+    library.map_or(Ok(()), |library| library.save_layout(layout))
 }
 
 pub fn saved(cx: &App) -> &[SavedProject] {

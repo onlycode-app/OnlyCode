@@ -10,7 +10,9 @@ fn open_mixed_changes(cx: &mut TestAppContext) -> (TempDir, VisualTestContext) {
     commit(&folder);
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
     window.simulate_resize(size(px(1400.), px(900.)));
-    assert!(is_shown("entry-0", &mut window) && is_shown("no-changes", &mut window));
+    assert!(is_shown("entry-0", &mut window));
+    show_git(&mut window);
+    assert!(is_shown("no-changes", &mut window));
 
     write("a.md", &format!("x\n{same}y\n"));
     fs::remove_dir_all(folder.path().join("gone")).unwrap();
@@ -28,15 +30,11 @@ fn reviews_changes_with_the_keyboard(cx: &mut TestAppContext) {
             && is_shown("check-1-Empty", cx)
             && is_shown("check-2-Empty", cx)
     );
-    let sidebar = cx.debug_bounds("sidebar").unwrap();
-    let explorer = cx.debug_bounds("explorer").unwrap();
-    let changes = cx.debug_bounds("changes").unwrap();
-    assert_eq!(explorer.size, changes.size);
-    assert_eq!(changes.top() - explorer.bottom(), island::MARGIN);
-    assert_eq!(changes.bottom(), sidebar.bottom());
+    let sidebar = cx.debug_bounds("left-column").unwrap();
+    assert_eq!(cx.debug_bounds("changes").unwrap(), sidebar);
     let row = cx.debug_bounds("change-0").unwrap();
     let field = cx.debug_bounds("commit-message").unwrap();
-    assert_eq!(field.left() - sidebar.left(), sidebar::PADDING);
+    assert_eq!(field.left() - sidebar.left(), crate::scale::PADDING);
     assert_eq!(row.left(), field.left());
     assert_eq!(row.right(), field.right());
     press("change-0", cx);
@@ -109,8 +107,9 @@ fn reviews_whole_files(cx: &mut TestAppContext) {
     draw(cx);
     assert!(is_shown("check-2-Full", cx) && is_shown("reviewed-0-2", cx));
 
-    assert!(is_shown("entry-1", cx) && is_shown("change-0", cx));
+    show_files(cx);
     press("entry-1", cx);
+    show_git(cx);
     assert!(is_shown("line-0", cx) && !is_shown("diff-view", cx));
     cx.simulate_keystrokes("space");
     assert!(
@@ -125,22 +124,23 @@ fn reviews_whole_files(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn resizes_the_explorer_and_the_changes(cx: &mut TestAppContext) {
+fn resizes_the_chats_and_the_changes(cx: &mut TestAppContext) {
     let (_folder, mut window) = open_mixed_changes(cx);
     let cx = &mut window;
+    stack_git_below_chats(cx);
     let bounds = |name, cx: &mut VisualTestContext| cx.debug_bounds(name).unwrap();
-    let sidebar = bounds("sidebar", cx);
+    let sidebar = bounds("right-column", cx);
     let is_near = |a: Pixels, b: Pixels| (a - b).abs() <= px(1.);
 
     let target = sidebar.top() + px(180.);
     drag_split_to(target, cx);
-    assert!(is_near(bounds("resize-panels", cx).center().y, target));
+    assert!(is_near(bounds("resize-panes", cx).center().y, target));
     assert!(is_near(bounds("changes", cx).bottom(), sidebar.bottom()));
-    assert_eq!(sidebar_width(cx), sidebar.size.width);
+    assert_eq!(bounds("right-column", cx).size.width, sidebar.size.width);
 
     let share = |cx: &mut VisualTestContext| {
-        let explorer = bounds("explorer", cx).size.height;
-        explorer / (explorer + bounds("changes", cx).size.height)
+        let chats = bounds("chat-sidebar", cx).size.height;
+        chats / (chats + bounds("changes", cx).size.height)
     };
     let before = share(cx);
     cx.simulate_resize(size(px(1400.), px(900.)));
@@ -148,7 +148,7 @@ fn resizes_the_explorer_and_the_changes(cx: &mut TestAppContext) {
     assert!((share(cx) - before).abs() < 0.01);
 
     drag_split_to(px(0.), cx);
-    assert!(is_near(bounds("explorer", cx).size.height, px(100.)));
+    assert!(is_near(bounds("chat-sidebar", cx).size.height, px(100.)));
     drag_split_to(px(2000.), cx);
     assert!(is_near(bounds("changes", cx).size.height, px(100.)));
 }

@@ -1,6 +1,8 @@
-use gpui::{Action, Div, Rgba, Stateful, div, prelude::*};
+use gpui::{Action, Div, Pixels, Rgba, Stateful, div, prelude::*, px};
 
 use crate::{theme, tooltip};
+
+const PADDING: Pixels = px(3.);
 
 pub fn render_labeled(name: String, label: &'static str) -> Stateful<Div> {
     render_shape(name, theme::hover()).tooltip(tooltip::for_label(label))
@@ -19,7 +21,7 @@ fn render_shape(name: String, hovered: Rgba) -> Stateful<Div> {
         .id(name.clone())
         .debug_selector(|| name)
         .flex_none()
-        .p_1()
+        .p(PADDING)
         .rounded_md()
         .cursor_pointer()
         .hover(move |style| style.bg(hovered))

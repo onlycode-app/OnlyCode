@@ -61,7 +61,7 @@ fn selects_with_the_mouse(cx: &mut TestAppContext) {
     let start = cx.debug_bounds("caret").unwrap().origin + point(px(1.), px(5.));
     let select = |lines: f32, cx: &mut VisualTestContext| {
         let none = Modifiers::default();
-        let end = start + point(px(500.), px(20.) * lines);
+        let end = start + point(px(500.), line_height(cx) * lines);
         cx.simulate_mouse_down(start, MouseButton::Left, none);
         cx.simulate_mouse_move(end, MouseButton::Left, none);
         cx.simulate_mouse_up(end, MouseButton::Left, none);
@@ -81,7 +81,7 @@ fn selects_with_the_mouse(cx: &mut TestAppContext) {
     select(1., cx);
     draw(cx);
     let selected = cx.debug_bounds("selected-empty-line-0").unwrap();
-    assert!(selected.size.width > px(0.) && selected.size.height == px(20.));
+    assert!(selected.size.width > px(0.) && selected.size.height == line_height(cx));
     assert!(!is_shown("selected-empty-line-1", cx));
     for expected in [
         "new\nthree\n",

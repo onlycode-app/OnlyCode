@@ -7,6 +7,7 @@ use super::{Dismiss, Event, FocusNext, FocusPrevious, ProjectSheet, dropping};
 use crate::{
     keymap::PROJECT_SHEET_CONTEXT,
     motion::{GENTLE, QUICK},
+    scale::SMALL_TEXT,
     theme,
 };
 
@@ -34,7 +35,7 @@ impl ProjectSheet {
                 div()
                     .flex_none()
                     .pb_3()
-                    .text_size(px(17.))
+                    .text_size(px(15.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("New Project"),
             )
@@ -142,7 +143,7 @@ fn render_problem(problem: String) -> Div {
     div()
         .debug_selector(|| "project-problem".into())
         .pt_1()
-        .text_xs()
+        .text_size(SMALL_TEXT)
         .text_color(theme::error())
         .child(problem)
 }

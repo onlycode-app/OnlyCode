@@ -6,7 +6,7 @@ use project::Change;
 use super::{ROW_LEFT, render_action, render_mark};
 use crate::{
     entry_icon,
-    entry_list::ROW_HEIGHT,
+    scale::ROW_HEIGHT,
     sidebar::ROW_PADDING,
     source_control::{menus, rows::Group},
     theme,
