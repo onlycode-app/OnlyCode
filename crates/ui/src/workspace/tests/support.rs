@@ -118,7 +118,7 @@ pub fn highlights(
 ) -> Vec<Vec<(String, Token)>> {
     workspace.read_with(cx, |workspace, _| {
         let view = workspace.open_files.active().unwrap();
-        let lines = view.file.lines.iter().zip(&view.highlights);
+        let lines = view.lines.iter().zip(&view.highlights);
         lines
             .map(|(line, spans)| {
                 let spans = spans.iter().cloned();

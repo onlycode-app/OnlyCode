@@ -49,6 +49,15 @@ impl OpenFiles {
         self.activate(index);
     }
 
+    pub fn activate_unsaved(&mut self, path: &Path) -> bool {
+        let mut views = self.views.iter();
+        let index = views.position(|view| view.file.path == path && !view.file.is_saved());
+        if let Some(index) = index {
+            self.activate(index);
+        }
+        index.is_some()
+    }
+
     pub fn activate(&mut self, index: usize) {
         self.active = index;
         self.scroll.scroll_to_item(index);

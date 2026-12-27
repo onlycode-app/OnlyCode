@@ -2,13 +2,10 @@ use std::{collections::HashMap, ops::Range};
 
 use gpui::{Context, ScrollHandle, Task, UniformListScrollHandle};
 use highlight::Span;
-use project::{File, FileDiff};
+use project::FileDiff;
 
 use super::{DiffView, side::Side};
-use crate::{
-    highlighting::{self, Batch},
-    tab_characters,
-};
+use crate::{highlighting, tab_characters};
 
 pub struct Change {
     pub index: usize,
@@ -32,21 +29,22 @@ impl Pane {
         last: Option<Self>,
         cx: &mut Context<DiffView>,
     ) -> Self {
-        let file = File {
-            path: diff.path.clone(),
-            lines: side.source(diff).to_vec(),
-        };
-        let changes = find_changes(side, diff, &file.lines);
-        let lines: Vec<String> = file
-            .lines
+        let source = side.source(diff);
+        let changes = find_changes(side, diff, source);
+        let lines: Vec<String> = source
             .iter()
             .map(|line| tab_characters::expand(line))
             .collect();
-        let highlighting = highlighting::start(file, cx, move |view: &mut DiffView, batch| {
-            if let Some(pane) = view.pane_mut(side) {
-                pane.add_highlights(batch);
-            }
-        });
+        let highlighting = highlighting::start(
+            diff.path.clone(),
+            source.to_vec(),
+            cx,
+            move |view: &mut DiffView, batch| {
+                if let Some(pane) = view.pane_mut(side) {
+                    highlighting::replace(&mut pane.highlights, &mut pane.highlighted, batch);
+                }
+            },
+        );
         Self {
             side,
             changes,
@@ -73,16 +71,6 @@ impl Pane {
     pub fn colored_lines(&self) -> Vec<bool> {
         let highlights = self.highlights.iter();
         highlights.map(|spans| !spans.is_empty()).collect()
-    }
-
-    fn add_highlights(&mut self, batch: Batch) {
-        for spans in batch {
-            match self.highlights.get_mut(self.highlighted) {
-                Some(last) => *last = spans,
-                None => self.highlights.push(spans),
-            }
-            self.highlighted += 1;
-        }
     }
 
     fn reuse(&self, lines: &[String]) -> Vec<Vec<Span>> {

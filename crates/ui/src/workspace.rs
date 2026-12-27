@@ -1,6 +1,7 @@
 mod actions;
 mod changes;
 mod diffs;
+mod editing;
 mod entries;
 mod file_tabs;
 mod names;

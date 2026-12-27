@@ -1,10 +1,11 @@
-use gpui::{
-    ClipboardItem, Context, MouseDownEvent, MouseMoveEvent, Pixels, Point, TextRun, Window, font,
-};
+use gpui::{ClipboardItem, Context, MouseDownEvent, MouseMoveEvent, Pixels, Point, Window};
 
 use super::{Selection, TextPoint, word_at};
 use crate::diff_view::{DiffView, row_list::TEXT_LEFT, rows::Row, side::Side};
-use crate::{code::Metrics, tab_characters, theme};
+use crate::{
+    code::{self, Metrics},
+    tab_characters,
+};
 
 const AUTO_SCROLL: f32 = 0.5;
 
@@ -147,18 +148,9 @@ impl DiffView {
                 return Some(TextPoint { line, offset });
             }
         };
-        let text = pane.lines[line][piece.range.clone()].to_owned();
+        let text = &pane.lines[line][piece.range.clone()];
         let left = origin.x + TEXT_LEFT + metrics.advance(cx) * piece.indent as f32;
-        let run = TextRun {
-            len: text.len(),
-            font: font(theme::CODE_FONT),
-            color: theme::text().into(),
-            background_color: None,
-            underline: None,
-            strikethrough: None,
-        };
-        let system = window.text_system();
-        let layout = system.layout_line(&text, metrics.font_size, &[run], None);
+        let layout = code::shape(text, metrics, window);
         let offset = piece.range.start + layout.closest_index_for_x(pointer.x - left);
         Some(TextPoint { line, offset })
     }

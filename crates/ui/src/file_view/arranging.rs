@@ -46,14 +46,14 @@ impl FileView {
     }
 
     fn text_width(&self, metrics: Metrics) -> Pixels {
-        let number_width = metrics.number_width(self.file.lines.len());
+        let number_width = metrics.number_width(self.lines.len());
         (self.viewport.width() - SIDE_PADDING * 2. - number_width - NUMBER_GAP).floor()
     }
 
-    fn wrap_lines(&self, layout: Layout, cx: &App) -> Rows {
+    pub(super) fn wrap_lines(&self, layout: Layout, cx: &App) -> Rows {
         let mut wrapper = Wrapper::new(layout.width, layout.metrics, cx);
         let mut rows = Rows::default();
-        for (index, line) in self.file.lines.iter().enumerate() {
+        for (index, line) in self.lines.iter().enumerate() {
             let pieces = wrapper.wrap(line);
             let count = pieces.len();
             rows.push_line(index, pieces, count);

@@ -10,7 +10,8 @@ pub const MAX_SIZE: u64 = 5 * 1024 * 1024;
 #[derive(Clone)]
 pub struct File {
     pub path: PathBuf,
-    pub lines: Vec<String>,
+    pub text: String,
+    saved: String,
 }
 
 impl File {
@@ -18,8 +19,27 @@ impl File {
         let text = read_text(path).map_err(|error| cannot_read(path, error))?;
         Ok(Self {
             path: path.to_path_buf(),
-            lines: text.lines().map(str::to_owned).collect(),
+            saved: text.clone(),
+            text,
         })
+    }
+
+    pub fn lines(&self) -> impl Iterator<Item = &str> {
+        let lines = self.text.split('\n');
+        lines.map(|line| line.strip_suffix('\r').unwrap_or(line))
+    }
+
+    pub fn is_saved(&self) -> bool {
+        self.text == self.saved
+    }
+
+    pub fn save(&mut self) -> io::Result<()> {
+        fs::write(&self.path, &self.text).map_err(|error| {
+            let message = format!("Cannot save {}: {error}", self.path.display());
+            io::Error::new(error.kind(), message)
+        })?;
+        self.saved.clone_from(&self.text);
+        Ok(())
     }
 }
 

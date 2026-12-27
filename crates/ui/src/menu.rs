@@ -26,8 +26,10 @@ actions!(
         Quit,
         ResetZoom,
         RevertChange,
+        Save,
         ShowChanges,
         ShowFiles,
+        ToggleAutosave,
         ToggleChat,
         ToggleFolds,
         ToggleReviewed,
@@ -51,6 +53,8 @@ pub fn update(cx: &mut App) {
         Menu::new("OnlyCode").items([MenuItem::action("Quit OnlyCode", Quit)]),
         Menu::new("File").items([
             MenuItem::action("Open Folder…", OpenFolder),
+            MenuItem::action("Save", Save),
+            MenuItem::action("Autosave", ToggleAutosave).checked(settings::get(cx).autosaves),
             MenuItem::action("Close Tab", CloseTab),
         ]),
         Menu::new("Edit").items([

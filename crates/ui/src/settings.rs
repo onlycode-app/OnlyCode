@@ -10,6 +10,7 @@ pub struct Settings {
     pub wraps_lines: bool,
     pub folds_lines: bool,
     pub whitespace: Whitespace,
+    pub autosaves: bool,
 }
 
 impl Global for Settings {}
@@ -21,6 +22,7 @@ impl Default for Settings {
             wraps_lines: true,
             folds_lines: true,
             whitespace: Whitespace::Compared,
+            autosaves: false,
         }
     }
 }
