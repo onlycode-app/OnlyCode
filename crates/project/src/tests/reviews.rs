@@ -1,7 +1,7 @@
 use super::*;
 
 fn read(folder: &TempDir, last: &[ChangedFile]) -> Vec<ChangedFile> {
-    Changes::read(&folder.path().canonicalize().unwrap()).read_files(Whitespace::Compared, last)
+    Changes::read(&[folder.path().canonicalize().unwrap()]).read_files(Whitespace::Compared, last)
 }
 
 fn describe(files: &[ChangedFile]) -> Vec<(String, Status, bool, usize)> {

@@ -99,7 +99,7 @@ fn keeps_the_caret_in_sight(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn saves_on_request_or_by_itself(cx: &mut TestAppContext) {
-    let (folder, _workspace, mut window) = open_text("one\n", cx);
+    let (folder, workspace, mut window) = open_text("one\n", cx);
     let cx = &mut window;
     let read = || fs::read_to_string(folder.path().join("a.md")).unwrap();
     assert!(!is_shown("unsaved-0", cx));
@@ -112,6 +112,15 @@ fn saves_on_request_or_by_itself(cx: &mut TestAppContext) {
     click("entry-0", cx);
     assert!(is_shown("unsaved-0", cx));
     assert_eq!(read(), "one\n");
+    let other = sample_folder();
+    let open_other = |cx: &mut VisualTestContext| {
+        workspace.update(cx, |workspace, cx| {
+            workspace.open_folder(other.path().into(), cx);
+        });
+    };
+    open_other(cx);
+    assert!(error(&workspace, cx).unwrap().contains("a.md"));
+    assert_eq!(text(&workspace, cx), "aone\n");
     keys(keymap::SAVE, cx);
     assert!(!is_shown("unsaved-0", cx));
     assert_eq!(read(), "aone\n");
@@ -129,4 +138,8 @@ fn saves_on_request_or_by_itself(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(read(), "abcone\n");
     assert!(!is_shown("unsaved-0", cx));
+    cx.simulate_input("d");
+    open_other(cx);
+    assert_eq!(read(), "abcdone\n");
+    assert_eq!(names(&workspace, cx), ["app", "README.md"]);
 }

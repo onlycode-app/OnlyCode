@@ -119,7 +119,7 @@ fn assert_tabs(
     cx: &VisualTestContext,
 ) {
     workspace.read_with(cx, |workspace, _| {
-        let root = workspace.project.as_ref().unwrap().root();
+        let root = &workspace.project.as_ref().unwrap().folders()[0];
         let name = |view: &FileView| {
             let path = view.file.path.strip_prefix(root).unwrap();
             path.to_string_lossy().replace('\\', "/")

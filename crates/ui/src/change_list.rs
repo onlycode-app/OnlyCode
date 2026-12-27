@@ -154,8 +154,8 @@ fn render_name(file: &ChangedFile, workspace: &Workspace, cx: &Context<Workspace
 }
 
 fn find_folder(file: &ChangedFile, workspace: &Workspace) -> String {
-    let root = workspace.project.as_ref().map(|project| project.root());
-    let path = root.and_then(|root| file.path.strip_prefix(root).ok());
+    let project = workspace.project.as_ref();
+    let path = project.and_then(|project| project.relative(&file.path));
     let folder = path.and_then(|path| path.parent());
     folder.map_or_else(String::new, |folder| folder.display().to_string())
 }

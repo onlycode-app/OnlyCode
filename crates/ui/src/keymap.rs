@@ -1,6 +1,9 @@
 use gpui::{App, KeyBinding};
 
-use crate::menu::*;
+use crate::{
+    menu::*,
+    project_sheet::{Dismiss, FocusNext, FocusPrevious},
+};
 
 #[cfg(target_os = "macos")]
 macro_rules! main {
@@ -16,6 +19,9 @@ macro_rules! main {
     };
 }
 
+mod text_field;
+
+pub const NEW_PROJECT: &str = main!("shift-n");
 pub const OPEN_FOLDER: &str = main!("o");
 pub const SAVE: &str = main!("s");
 pub const CLOSE_TAB: &str = main!("w");
@@ -24,6 +30,9 @@ pub const PREVIOUS_TAB: &str = "ctrl-shift-tab";
 pub const DIFF_CONTEXT: &str = "Diff";
 pub const EDITOR_CONTEXT: &str = "Editor";
 pub const SEARCH_CONTEXT: &str = "Search";
+pub const PROJECT_SHEET_CONTEXT: &str = "ProjectSheet";
+pub const TEXT_FIELD_CONTEXT: &str = "TextField";
+const SHEET: Option<&str> = Some(PROJECT_SHEET_CONTEXT);
 const DIFF: Option<&str> = Some(DIFF_CONTEXT);
 const SEARCH: Option<&str> = Some(SEARCH_CONTEXT);
 #[cfg(target_os = "macos")]
@@ -36,10 +45,13 @@ pub fn init(cx: &mut App) {
     cx.bind_keys(global_keys());
     cx.bind_keys(diff_keys());
     cx.bind_keys(search_keys());
+    cx.bind_keys(sheet_keys());
+    cx.bind_keys(text_field::keys());
 }
 
 fn global_keys() -> Vec<KeyBinding> {
     vec![
+        KeyBinding::new(NEW_PROJECT, NewProject, None),
         KeyBinding::new(OPEN_FOLDER, OpenFolder, None),
         KeyBinding::new(SAVE, Save, None),
         KeyBinding::new(main!("v"), Paste, Some(EDITOR_CONTEXT)),
@@ -69,6 +81,14 @@ fn diff_keys() -> Vec<KeyBinding> {
         KeyBinding::new(main!("c"), Copy, DIFF),
         KeyBinding::new(main!("f"), Find, DIFF),
         KeyBinding::new(REVERT, RevertChange, DIFF),
+    ]
+}
+
+fn sheet_keys() -> Vec<KeyBinding> {
+    vec![
+        KeyBinding::new("escape", Dismiss, SHEET),
+        KeyBinding::new("tab", FocusNext, SHEET),
+        KeyBinding::new("shift-tab", FocusPrevious, SHEET),
     ]
 }
 

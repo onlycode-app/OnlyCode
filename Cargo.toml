@@ -24,4 +24,5 @@ similar = "3.3"
 syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-onig"] }
 tempfile = "3"
 two-face = { version = "0.5.3", default-features = false, features = ["syntect-onig"] }
+unicode-segmentation = "1"
 ui = { path = "crates/ui" }

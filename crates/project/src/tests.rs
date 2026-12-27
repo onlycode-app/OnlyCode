@@ -1,4 +1,5 @@
 mod diffs;
+mod projects;
 mod reverts;
 mod reviews;
 
@@ -36,7 +37,7 @@ fn try_git(folder: &TempDir, arguments: &[&str]) -> bool {
 }
 
 fn statuses(project: &mut Project) -> Vec<(&str, Option<Status>)> {
-    project.update_changes(Changes::read(project.root()));
+    project.update_changes(Changes::read(project.folders()));
     let entries = project.entries().iter();
     entries
         .map(|entry| (entry.name.as_str(), project.status(&entry.path)))
@@ -160,7 +161,7 @@ fn reports_git_changes() {
         ("a.txt", None),
     ];
     assert_eq!(statuses(&mut project), clean);
-    assert!(!project.update_changes(Changes::read(project.root())));
+    assert!(!project.update_changes(Changes::read(project.folders())));
 
     write("src/new.rs", "");
     git(&folder, &["add", "src/new.rs"]);
@@ -173,7 +174,7 @@ fn reports_git_changes() {
         ("new.rs", Some(Status::Added)),
     ];
     assert_eq!(statuses(&mut source), expected);
-    assert!(!project.update_changes(Changes::read(source.root())));
+    assert!(!project.update_changes(Changes::read(source.folders())));
     assert_eq!(statuses(&mut project)[0], ("src", Some(Status::Modified)));
 
     git(&folder, &["commit", "-am", "second"]);
@@ -190,7 +191,7 @@ fn reports_git_changes() {
     assert!(!try_git(&folder, &["merge", "other"]));
     let conflict = ("a.txt", Some(Status::Conflicted));
     assert_eq!(statuses(&mut project)[3], conflict);
-    let added_twice = project.root().join("both.txt");
-    let changes = Changes::read(project.root());
+    let added_twice = project.folders()[0].join("both.txt");
+    let changes = Changes::read(project.folders());
     assert_eq!(changes.status(&added_twice), Some(Status::Conflicted));
 }

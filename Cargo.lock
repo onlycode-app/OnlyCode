@@ -4261,6 +4261,8 @@ dependencies = [
 name = "project"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "similar",
  "tempfile",
 ]
@@ -5675,6 +5677,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "project",
  "tempfile",
+ "unicode-segmentation",
 ]
 
 [[package]]

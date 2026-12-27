@@ -17,7 +17,15 @@ pub fn open_window(
     folder: Option<PathBuf>,
     cx: &mut TestAppContext,
 ) -> (Entity<Workspace>, VisualTestContext) {
-    cx.update(|cx| crate::start(folder, cx));
+    open_window_with(folder, None, cx)
+}
+
+pub fn open_window_with(
+    folder: Option<PathBuf>,
+    library: Option<project::Library>,
+    cx: &mut TestAppContext,
+) -> (Entity<Workspace>, VisualTestContext) {
+    cx.update(|cx| crate::start(folder, library, cx));
     cx.run_until_parked();
     let window = cx.windows().last().unwrap().downcast().unwrap();
     let workspace = window.root(cx).unwrap();
@@ -47,6 +55,10 @@ pub fn next_frame(delay: Duration, cx: &mut VisualTestContext) -> usize {
     count
 }
 
+pub fn settle(cx: &mut VisualTestContext) {
+    next_frame(Duration::from_millis(300), cx);
+}
+
 pub fn top(selector: &'static str, cx: &mut VisualTestContext) -> Pixels {
     cx.debug_bounds(selector).unwrap().top()
 }
@@ -55,6 +67,11 @@ pub fn git(folder: &TempDir, arguments: &[&str]) {
     let mut command = Command::new("git");
     command.arg("-C").arg(folder.path()).args(arguments);
     assert!(command.output().unwrap().status.success());
+}
+
+pub fn menu_bar_height(cx: &mut VisualTestContext) -> Pixels {
+    let bar = cx.debug_bounds("menu-bar");
+    bar.map_or(Pixels::ZERO, |bar| bar.size.height)
 }
 
 pub fn drag_sidebar_to(x: Pixels, cx: &mut VisualTestContext) {

@@ -16,6 +16,7 @@ actions!(
         HideFullName,
         NextChange,
         NextFile,
+        NewProject,
         NextTab,
         OpenFile,
         OpenFolder,
@@ -52,6 +53,7 @@ pub fn update(cx: &mut App) {
     cx.set_menus([
         Menu::new("OnlyCode").items([MenuItem::action("Quit OnlyCode", Quit)]),
         Menu::new("File").items([
+            MenuItem::action("New Project…", NewProject),
             MenuItem::action("Open Folder…", OpenFolder),
             MenuItem::action("Save", Save),
             MenuItem::action("Autosave", ToggleAutosave).checked(settings::get(cx).autosaves),

@@ -34,6 +34,11 @@ pub fn is_shown(selector: &'static str, cx: &mut VisualTestContext) -> bool {
     cx.debug_bounds(selector).is_some()
 }
 
+pub fn resize(width: f32, cx: &mut VisualTestContext) {
+    let height = px(600.) + menu_bar_height(cx);
+    cx.simulate_resize(size(px(width), height));
+}
+
 pub fn open_changes(
     files: &[(&str, &str, &str)],
     width: f32,
@@ -50,7 +55,7 @@ pub fn open_changes(
         write(file, new);
     }
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
-    window.simulate_resize(size(px(width), px(600.)));
+    resize(width, &mut window);
     press("show-Changes", &mut window);
     press("change-0", &mut window);
     draw(&mut window);

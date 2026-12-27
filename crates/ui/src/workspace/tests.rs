@@ -1,10 +1,12 @@
 mod acting;
+mod chats;
 mod diffs;
 mod editing;
 mod file_tabs;
 mod folders;
 mod names;
 mod painting;
+mod projects;
 mod reading;
 mod reviews;
 mod support;
@@ -38,15 +40,6 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
         cx.debug_bounds("chat-sidebar").unwrap().left(),
         island::MARGIN
     );
-    assert!(cx.debug_bounds("selected-chat-0").is_some());
-    click("chat-2", cx);
-    assert!(cx.debug_bounds("selected-chat-2").is_some());
-    assert!(cx.debug_bounds("selected-chat-0").is_none());
-
-    let settings = cx.debug_bounds("action-Settings").unwrap();
-    let last_chat = cx.debug_bounds("chat-17").unwrap();
-    assert!(settings.top() >= last_chat.bottom());
-
     click("open-folder", cx);
     choose(&folder, cx);
     assert_eq!(error(&workspace, cx), None);
@@ -63,8 +56,8 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("icon-folder-open").is_none());
 
     use_icon_pack("plain", cx);
-    let folder_icon = cx.debug_bounds("icon-folder").unwrap();
-    let file_icon = cx.debug_bounds("icon-file").unwrap();
+    let [folder_icon, file_icon] =
+        ["icon-folder", "icon-file"].map(|icon| cx.debug_bounds(icon).unwrap());
     assert_eq!(file_icon.left(), folder_icon.left());
     assert_eq!(file_icon.size, folder_icon.size);
     assert_eq!(file_icon.size.width, file_icon::SIZE);
@@ -84,7 +77,7 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     assert_eq!(sidebar_width(cx), sidebar::DEFAULT_WIDTH);
     let island = cx.debug_bounds("sidebar").unwrap();
     let window_height = cx.update(|window, _| window.viewport_size().height);
-    assert_eq!(island.top(), island::MARGIN);
+    assert_eq!(island.top(), menu_bar_height(cx) + island::MARGIN);
     assert_eq!(island.bottom(), window_height - island::MARGIN);
     let handle = cx.debug_bounds("resize-sidebar").unwrap();
     let sidebar_edge = cx.debug_bounds("sidebar").unwrap().left();
@@ -105,7 +98,6 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
         px(600.) - chat_sidebar::WIDTH - island::MARGIN * 4.
     );
     let window_width = px(800.);
-
     let long_failure = Err(std::io::Error::other("long error ".repeat(100)).into());
     workspace.update(cx, |workspace, cx| workspace.open_choice(long_failure, cx));
     cx.run_until_parked();

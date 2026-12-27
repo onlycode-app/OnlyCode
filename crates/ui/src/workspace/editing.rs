@@ -49,6 +49,19 @@ impl Workspace {
         })
     }
 
+    pub(super) fn keep_edits(&mut self, cx: &mut Context<Self>) -> io::Result<()> {
+        let autosaves = settings::get(cx).autosaves;
+        for view in self.open_files.unsaved_mut() {
+            if !autosaves {
+                let path = view.file.path.display();
+                let message = format!("Save {path} before opening another project.");
+                return Err(io::Error::other(message));
+            }
+            view.file.save()?;
+        }
+        Ok(())
+    }
+
     pub fn start_selection(
         &mut self,
         event: &MouseDownEvent,

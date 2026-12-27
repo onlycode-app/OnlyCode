@@ -29,6 +29,35 @@ impl Entry {
     }
 }
 
+pub fn locate(path: &Path) -> io::Result<PathBuf> {
+    path.canonicalize()
+        .map_err(|error| cannot_read(path, error))
+}
+
+pub fn name(folder: &Path) -> String {
+    let name = folder.file_name().unwrap_or(folder.as_os_str());
+    name.to_string_lossy().into_owned()
+}
+
+pub fn read_all(folders: &[PathBuf]) -> io::Result<Vec<Entry>> {
+    if let [folder] = folders {
+        return read(folder, 0);
+    }
+    let mut entries = Vec::new();
+    for folder in folders {
+        let children = read(folder, 1)?;
+        entries.push(Entry {
+            path: folder.clone(),
+            name: name(folder),
+            depth: 0,
+            is_directory: true,
+            is_expanded: true,
+        });
+        entries.extend(children);
+    }
+    Ok(entries)
+}
+
 pub fn read(path: &Path, depth: usize) -> io::Result<Vec<Entry>> {
     let mut entries = fs::read_dir(path)
         .map_err(|error| cannot_read(path, error))?
