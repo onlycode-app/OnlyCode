@@ -1,19 +1,13 @@
-use gpui::{
-    Action, AnyElement, Context, Div, OwnedMenu, OwnedMenuItem, Stateful, Window, div, prelude::*,
-    px,
-};
+use gpui::{Action, Context, Div, OwnedMenuItem, Stateful, Window, div, prelude::*, px};
 
 use super::MenuBar;
 use crate::{icon, shortcut, theme};
 
-const CHECK: &[u8] = include_bytes!("../../../../assets/icons/interface/check.svg");
-const CHEVRON: &[u8] = include_bytes!("../../../../assets/icons/interface/chevron-right.svg");
+const CHECK: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/check.svg");
 
 impl MenuBar {
     pub(super) fn render_items(
-        &self,
         items: Vec<OwnedMenuItem>,
-        is_nested: bool,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Div {
@@ -21,7 +15,6 @@ impl MenuBar {
         let items: Vec<_> = items
             .filter_map(|item| match item {
                 OwnedMenuItem::Separator => Some(render_separator().into_any_element()),
-                OwnedMenuItem::Submenu(menu) => Some(self.render_submenu(menu, window, cx)),
                 OwnedMenuItem::Action {
                     name,
                     action,
@@ -30,10 +23,9 @@ impl MenuBar {
                 } => {
                     let row = render_row(&name, checked);
                     let row = render_action(row, action, window, cx);
-                    let row = row.when(!is_nested, |row| show_submenu_on_hover(row, None, cx));
                     Some(row.into_any_element())
                 }
-                OwnedMenuItem::SystemMenu(_) => None,
+                OwnedMenuItem::Submenu(_) | OwnedMenuItem::SystemMenu(_) => None,
             })
             .collect();
         div()
@@ -47,29 +39,6 @@ impl MenuBar {
             .bg(theme::background())
             .shadow_lg()
             .children(items)
-    }
-
-    fn render_submenu(
-        &self,
-        menu: OwnedMenu,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let name = menu.name.to_string();
-        let is_open = self.submenu.as_ref() == Some(&name);
-        let row = render_row(&name, false)
-            .when(is_open, |row| row.bg(theme::hover()))
-            .child(icon::render("submenu", CHEVRON));
-        let row = show_submenu_on_hover(row, Some(name), cx);
-        let items = is_open.then(|| {
-            let list = self.render_items(menu.items, true, window, cx);
-            list.top(px(-5.)).left_full()
-        });
-        div()
-            .relative()
-            .child(row)
-            .children(items)
-            .into_any_element()
     }
 }
 
@@ -89,19 +58,6 @@ fn render_action(
             .flex_none()
             .text_color(theme::line_number_on_change())
             .child(keys)
-    }))
-}
-
-fn show_submenu_on_hover(
-    row: Stateful<Div>,
-    submenu: Option<String>,
-    cx: &mut Context<MenuBar>,
-) -> Stateful<Div> {
-    row.on_mouse_move(cx.listener(move |bar, _, _, cx| {
-        if bar.submenu != submenu {
-            bar.submenu.clone_from(&submenu);
-            cx.notify();
-        }
     }))
 }
 

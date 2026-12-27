@@ -124,6 +124,10 @@ impl FileDiff {
     }
 }
 
+pub fn compare_lines(old: &[String], new: &[String], whitespace: Whitespace) -> Vec<Hunk> {
+    lines::compare(old, new, whitespace, Instant::now() + TIME_LIMIT)
+}
+
 pub fn read_sides(path: &Path) -> io::Result<(Option<String>, String)> {
     let committed = Committed::find(path);
     let old = committed

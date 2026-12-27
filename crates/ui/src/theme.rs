@@ -26,6 +26,10 @@ pub fn hover() -> Rgba {
     rgb(0x2b3142)
 }
 
+pub fn hover_on_row() -> Rgba {
+    rgb(0x465068)
+}
+
 pub fn text() -> Rgba {
     rgb(0xd4d4d4)
 }
@@ -34,16 +38,17 @@ pub fn error() -> Rgba {
     rgb(0xf48771)
 }
 
-pub fn status(status: Status) -> Rgba {
-    match status {
-        Status::Added => rgb(0x8cc98f),
-        Status::Modified => rgb(0xe2c08d),
-        Status::Conflicted => rgb(0xf07178),
-    }
-}
-
 pub fn accent() -> Rgba {
     rgb(0x73d0ff)
+}
+
+pub fn status(status: Status) -> Rgba {
+    match status {
+        Status::Added | Status::Untracked => rgb(0x8cc98f),
+        Status::Modified => rgb(0x73d0ff),
+        Status::Deleted => rgb(0xf48771),
+        Status::Conflicted => rgb(0xffd173),
+    }
 }
 
 pub fn change(kind: ChangeKind, is_reviewed: bool) -> Rgba {

@@ -1,4 +1,8 @@
-use std::{io, path::PathBuf, time::Duration};
+use std::{
+    io,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use gpui::{Context, Div, KeyDownEvent, MouseDownEvent, MouseMoveEvent, Task, Window, prelude::*};
 
@@ -15,8 +19,10 @@ pub const AUTOSAVE_DELAY: Duration = Duration::from_secs(1);
 impl Workspace {
     pub(super) fn handle_saving_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         root.on_action(cx.listener(|this, _: &Save, _, cx| {
-            let result = this.open_files.active_mut().map(|view| view.file.save());
-            this.show_result(result.unwrap_or(Ok(())), cx);
+            let path = this.open_path(cx).map(Path::to_path_buf);
+            let view = path.and_then(|path| this.tabs.find_file_mut(&path));
+            let result = view.map_or(Ok(()), |view| view.file.save());
+            this.show_result(result, cx);
         }))
         .on_action(cx.listener(|this, _: &ToggleAutosave, _, cx| {
             this.change_settings(cx, |it| it.autosaves = !it.autosaves);
@@ -44,7 +50,7 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(AUTOSAVE_DELAY).await;
             this.update(cx, |this, cx| {
-                let view = this.open_files.find_mut(&path);
+                let view = this.tabs.find_file_mut(&path);
                 let result: io::Result<()> = view.map_or(Ok(()), |view| view.file.save());
                 this.show_result(result, cx);
             })
@@ -54,7 +60,7 @@ impl Workspace {
 
     pub(super) fn keep_edits(&mut self, cx: &mut Context<Self>) -> io::Result<()> {
         let autosaves = settings::get(cx).autosaves;
-        for view in self.open_files.unsaved_mut() {
+        for view in self.tabs.unsaved_mut() {
             if !autosaves {
                 let path = view.file.path.display();
                 let message = format!("Save {path} before opening another project.");
@@ -71,7 +77,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(view) = self.open_files.active_mut()
+        if let Some(view) = self.tabs.active_file_mut()
             && let Some(offset) = view.offset_at(event.position, window, cx)
         {
             view.place_caret(offset);
@@ -87,7 +93,7 @@ impl Workspace {
     ) {
         if event.dragging()
             && !cx.has_active_drag()
-            && let Some(view) = self.open_files.active_mut()
+            && let Some(view) = self.tabs.active_file_mut()
             && let Some(offset) = view.offset_at(event.position, window, cx)
         {
             view.head = offset;
@@ -102,7 +108,7 @@ impl Workspace {
         }
         match keystroke.key.as_str() {
             key @ ("left" | "right" | "up" | "down") => {
-                if let Some(view) = self.open_files.active_mut() {
+                if let Some(view) = self.tabs.active_file_mut() {
                     view.move_caret(key, window, cx);
                 }
                 self.edit(window, cx, |_, _| {});
@@ -124,7 +130,7 @@ impl Workspace {
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut FileView, &mut Context<Self>),
     ) {
-        if let Some(view) = self.open_files.active_mut() {
+        if let Some(view) = self.tabs.active_file_mut() {
             change(view, cx);
             view.reveal_caret(window, cx);
             cx.notify();

@@ -71,7 +71,7 @@ fn gives_the_room_to_the_code(cx: &mut TestAppContext) {
     let (_folder, mut window) = open_changes(&files, 1400., cx);
     let cx = &mut window;
     let width = |cx: &mut VisualTestContext| cx.debug_bounds("main-area").unwrap().size.width;
-    let left = |cx: &mut VisualTestContext| cx.debug_bounds("file-path").unwrap().left();
+    let left = |cx: &mut VisualTestContext| cx.debug_bounds("active-tab-0").unwrap().left();
     let (narrow, wide) = (width(cx) - px(268.), width(cx));
     assert!(!is_shown("chat-sidebar", cx));
     #[cfg(target_os = "macos")]
@@ -86,8 +86,7 @@ fn gives_the_room_to_the_code(cx: &mut TestAppContext) {
     let line = cx.debug_bounds("new-line-0").unwrap();
     assert!(line.left() < left(cx) + px(80.));
     keys("secondary-alt-b", cx);
-    press("show-Files", cx);
-    assert!(is_shown("chat-sidebar", cx));
+    assert!(is_shown("explorer", cx) && is_shown("changes", cx));
 }
 
 #[gpui::test]
@@ -113,6 +112,18 @@ fn moves_between_files_at_the_ends(cx: &mut TestAppContext) {
     cx.executor().advance_clock(Duration::from_secs(10));
     cx.run_until_parked();
     assert!(!is_shown("notice-LeaveFile(-1)", cx));
+
+    press("toggle-folds", cx);
+    double_click("change-0", cx);
+    scroll("diff-view", 0., 10_000., cx);
+    assert!(is_shown("new-line-0", cx) && !is_shown("new-line-61", cx));
+    press("change-1", cx);
+    draw(cx);
+    keys("shift-f7 shift-f7", cx);
+    assert!(is_shown("notice-LeaveFile(-1)", cx) && is_shown("active-tab-1", cx));
+    keys("shift-f7", cx);
+    assert!(is_shown("active-tab-0", cx) && is_shown("tab-1", cx));
+    assert!(is_shown("new-line-61", cx) && !is_shown("new-line-0", cx));
 }
 
 #[gpui::test]

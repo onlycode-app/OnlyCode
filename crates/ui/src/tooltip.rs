@@ -4,7 +4,17 @@ use crate::{shortcut, theme};
 
 struct Tooltip {
     label: &'static str,
-    action: Box<dyn Action>,
+    action: Option<Box<dyn Action>>,
+}
+
+pub fn for_label(label: &'static str) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    move |_, cx| {
+        cx.new(|_| Tooltip {
+            label,
+            action: None,
+        })
+        .into()
+    }
 }
 
 pub fn for_action(
@@ -13,14 +23,15 @@ pub fn for_action(
 ) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let action = action.boxed_clone();
     move |_, cx| {
-        let action = action.boxed_clone();
+        let action = Some(action.boxed_clone());
         cx.new(|_| Tooltip { label, action }).into()
     }
 }
 
 impl Render for Tooltip {
     fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let shortcut = shortcut::describe(self.action.as_ref(), window);
+        let action = self.action.as_deref();
+        let shortcut = action.and_then(|action| shortcut::describe(action, window));
         div()
             .debug_selector(|| format!("tooltip-{}", self.label))
             .flex()

@@ -17,7 +17,7 @@ fn open_text(
 
 fn text(workspace: &Entity<Workspace>, cx: &VisualTestContext) -> String {
     workspace.read_with(cx, |workspace, _| {
-        workspace.open_files.active().unwrap().file.text.clone()
+        workspace.tabs.active_file().unwrap().file.text.clone()
     })
 }
 
@@ -77,6 +77,12 @@ fn selects_with_the_mouse(cx: &mut TestAppContext) {
     select(1., cx);
     keys("backspace", cx);
     assert_eq!(text(workspace, cx), "\n");
+    assert!(!is_shown("selected-empty-line-0", cx));
+    select(1., cx);
+    draw(cx);
+    let selected = cx.debug_bounds("selected-empty-line-0").unwrap();
+    assert!(selected.size.width > px(0.) && selected.size.height == px(20.));
+    assert!(!is_shown("selected-empty-line-1", cx));
     for expected in [
         "new\nthree\n",
         "    \tone\n    two\nthree\n",

@@ -11,6 +11,11 @@ pub enum Start {
 }
 
 impl DiffView {
+    pub fn go_to(&mut self, start: Start, cx: &mut Context<Self>) {
+        self.start = Some(start);
+        cx.notify();
+    }
+
     pub fn change_count(&self) -> Option<usize> {
         self.content().map(|content| content.changes.len())
     }

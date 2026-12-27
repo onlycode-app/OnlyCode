@@ -38,6 +38,10 @@ impl Selection {
         self.anchor.start.min(self.head)..self.anchor.end.max(self.head)
     }
 
+    pub fn covers_line_end(&self, side: Side, line: usize) -> bool {
+        side == self.side && covers_line_end(&self.ends(), line)
+    }
+
     pub fn range_in(&self, side: Side, line: usize, length: usize) -> Option<Range<usize>> {
         let Range { start, end } = self.ends();
         if side != self.side || line < start.line || line > end.line {
@@ -47,6 +51,10 @@ impl Selection {
         let to = if line == end.line { end.offset } else { length };
         (from < to).then_some(from..to)
     }
+}
+
+pub fn covers_line_end(ends: &Range<TextPoint>, line: usize) -> bool {
+    (ends.start.line..ends.end.line).contains(&line)
 }
 
 pub fn word_at(line: &str, offset: usize) -> Range<usize> {

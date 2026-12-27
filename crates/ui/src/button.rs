@@ -1,16 +1,27 @@
-use gpui::{Action, Div, Stateful, div, prelude::*};
+use gpui::{Action, Div, Rgba, Stateful, div, prelude::*};
 
 use crate::{theme, tooltip};
 
+pub fn render_labeled(name: String, label: &'static str) -> Stateful<Div> {
+    render_shape(name, theme::hover()).tooltip(tooltip::for_label(label))
+}
+
+pub fn render_on_row(name: String, label: &'static str) -> Stateful<Div> {
+    render_shape(name, theme::hover_on_row()).tooltip(tooltip::for_label(label))
+}
+
 pub fn render(name: &'static str, label: &'static str, action: &dyn Action) -> Stateful<Div> {
+    render_shape(name.to_owned(), theme::hover()).tooltip(tooltip::for_action(label, action))
+}
+
+fn render_shape(name: String, hovered: Rgba) -> Stateful<Div> {
     div()
-        .id(name)
-        .debug_selector(|| name.into())
+        .id(name.clone())
+        .debug_selector(|| name)
         .flex_none()
         .p_1()
         .rounded_md()
         .cursor_pointer()
-        .hover(|style| style.bg(theme::hover()))
+        .hover(move |style| style.bg(hovered))
         .active(|style| style.bg(theme::border()))
-        .tooltip(tooltip::for_action(label, action))
 }

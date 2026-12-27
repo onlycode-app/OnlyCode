@@ -17,7 +17,7 @@ Use a Cargo workspace with one crate per responsibility, under `crates/`. Create
 | `ui` | Everything on screen: window, panels, chat, editor, diffs, file tree and terminal view. The only crate that depends on GPUI. | Exists |
 | `project` | The open folder: files, unsaved edits, file watching, search and git. | Exists |
 | `highlight` | Finding the keywords, strings and other parts to color in code. See ADR 0009. | Exists |
-| `icons` | The icon packs, and finding the icon of a file. See ADR 0010. | Exists |
+| `icons` | The file icons, and finding the icon of a file. See ADR 0010. | Exists |
 | `agent` | AI sessions: talking to agents, streaming their replies and asking for permissions. | Planned |
 | `terminal` | Running shells and processes, and keeping their output. Drawing them belongs to `ui`. | Planned |
 

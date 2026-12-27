@@ -2,6 +2,7 @@ use gpui::{App, KeyBinding};
 
 use crate::{
     menu::*,
+    picker::{self, SelectNext, SelectPrevious},
     project_sheet::{Dismiss, FocusNext, FocusPrevious},
 };
 
@@ -32,6 +33,8 @@ pub const EDITOR_CONTEXT: &str = "Editor";
 pub const SEARCH_CONTEXT: &str = "Search";
 pub const PROJECT_SHEET_CONTEXT: &str = "ProjectSheet";
 pub const TEXT_FIELD_CONTEXT: &str = "TextField";
+pub const PICKER_CONTEXT: &str = "Picker";
+const PICKER_FIELD: Option<&str> = Some("Picker > TextField");
 const SHEET: Option<&str> = Some(PROJECT_SHEET_CONTEXT);
 const DIFF: Option<&str> = Some(DIFF_CONTEXT);
 const SEARCH: Option<&str> = Some(SEARCH_CONTEXT);
@@ -47,6 +50,7 @@ pub fn init(cx: &mut App) {
     cx.bind_keys(search_keys());
     cx.bind_keys(sheet_keys());
     cx.bind_keys(text_field::keys());
+    cx.bind_keys(picker_keys());
 }
 
 fn global_keys() -> Vec<KeyBinding> {
@@ -90,6 +94,14 @@ fn sheet_keys() -> Vec<KeyBinding> {
         KeyBinding::new("escape", Dismiss, SHEET),
         KeyBinding::new("tab", FocusNext, SHEET),
         KeyBinding::new("shift-tab", FocusPrevious, SHEET),
+    ]
+}
+
+fn picker_keys() -> Vec<KeyBinding> {
+    vec![
+        KeyBinding::new("escape", picker::Dismiss, PICKER_FIELD),
+        KeyBinding::new("down", SelectNext, PICKER_FIELD),
+        KeyBinding::new("up", SelectPrevious, PICKER_FIELD),
     ]
 }
 

@@ -1,37 +1,37 @@
-use gpui::{Action, ClickEvent, Context, Div, Empty, Pixels, div, prelude::*, px};
+use gpui::{ClickEvent, Context, Div, Empty, FontWeight, Pixels, div, prelude::*, px, relative};
+use project::Project;
 
 use crate::{
-    change_list, entry_list, icon,
+    entry_list,
     island::{self, MARGIN},
-    menu::{ShowChanges, ShowFiles},
     reveal::Frame,
-    theme, tooltip,
+    source_control,
     workspace::Workspace,
 };
 
 pub const DEFAULT_WIDTH: Pixels = px(260.);
 const MIN_WIDTH: Pixels = px(160.);
 const MIN_MAIN_AREA_WIDTH: Pixels = px(200.);
-const RESIZE_HANDLE_WIDTH: Pixels = px(12.);
-pub const PADDING: Pixels = px(20.);
+const MIN_PANEL_HEIGHT: Pixels = px(100.);
+pub const PADDING: Pixels = px(16.);
 pub const ROW_MARGIN: Pixels = px(8.);
-pub const ROW_PADDING: Pixels = px(12.);
-
-const FOLDER: &[u8] = include_bytes!("../../../assets/icons/interface/folder.svg");
-const COMPARE: &[u8] = include_bytes!("../../../assets/icons/interface/git-compare.svg");
+pub const ROW_PADDING: Pixels = px(8.);
 
 pub struct ResizeSidebar;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SidebarView {
-    Files,
-    Changes,
-}
+pub struct ResizePanels;
 
 pub fn fit_width(width: Pixels, window_width: Pixels, chat_width: Pixels) -> Pixels {
     width
         .min(window_width - chat_width - MIN_MAIN_AREA_WIDTH - MARGIN * 4.)
         .max(MIN_WIDTH)
+}
+
+pub fn split_at(position: Pixels, height: Pixels) -> f32 {
+    let room = height - MARGIN;
+    let explorer = (position - MARGIN / 2.)
+        .min(room - MIN_PANEL_HEIGHT)
+        .max(MIN_PANEL_HEIGHT);
+    explorer / room
 }
 
 pub fn render(
@@ -41,81 +41,82 @@ pub fn render(
     cx: &mut Context<Workspace>,
 ) -> Option<impl IntoElement + use<>> {
     let project = workspace.project.as_ref()?;
-    let content = match workspace.panels.view {
-        SidebarView::Files => {
-            let count = project.entries().len();
-            entry_list::render(count, frame, &workspace.scroll, cx).into_any_element()
-        }
-        SidebarView::Changes => change_list::render(workspace, cx).into_any_element(),
-    };
     Some(
-        island::render()
+        div()
+            .debug_selector(|| "sidebar".into())
+            .on_drag_move(cx.listener(Workspace::resize_panels))
+            .relative()
             .w(width)
             .flex_none()
-            .debug_selector(|| "sidebar".into())
-            .on_scroll(cx.listener(|this, _, _, cx| this.reset_full_name(cx)))
+            .my(MARGIN)
             .mr(MARGIN)
-            .pb_4()
-            .child(render_header(project.name().to_owned(), workspace, cx))
-            .child(content)
+            .flex()
+            .flex_col()
+            .child(render_explorer(project, workspace, frame, cx))
+            .child(render_split_handle())
+            .child(render_changes(workspace, cx))
             .child(render_resize_handle(cx)),
     )
 }
 
-fn render_header(name: String, workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
-    let count = workspace.review.read(cx).files.len();
-    let shown = workspace.panels.view;
-    div()
-        .flex()
-        .items_center()
-        .pl(PADDING)
-        .pr_3()
-        .pt(px(10.))
-        .pb(px(6.))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_weight(gpui::FontWeight::BOLD)
-                .child(name),
-        )
-        .child(render_tab(SidebarView::Files, shown, None, cx))
-        .child(render_tab(
-            SidebarView::Changes,
-            shown,
-            (count > 0).then_some(count),
-            cx,
-        ))
+fn render_explorer(
+    project: &Project,
+    workspace: &Workspace,
+    frame: Frame,
+    cx: &mut Context<Workspace>,
+) -> Div {
+    let count = project.entries().len();
+    render_panel("explorer", workspace.panels.explorer_share)
+        .on_scroll(cx.listener(|this, _, _, cx| this.reset_full_name(cx)))
+        .child(render_header(project.name().to_owned()))
+        .child(entry_list::render(count, frame, &workspace.scroll, cx))
 }
 
-fn render_tab(
-    view: SidebarView,
-    shown: SidebarView,
-    count: Option<usize>,
-    cx: &mut Context<Workspace>,
-) -> impl IntoElement + use<> {
-    let (name, icon, label, action): (_, _, _, &dyn Action) = match view {
-        SidebarView::Files => ("folder", FOLDER, "Files", &ShowFiles),
-        SidebarView::Changes => ("git-compare", COMPARE, "Changes", &ShowChanges),
-    };
+fn render_changes(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
+    render_panel("changes", 1. - workspace.panels.explorer_share)
+        .child(source_control::render(workspace, cx))
+}
+
+fn render_panel(name: &'static str, share: f32) -> Div {
+    island::render()
+        .debug_selector(|| name.into())
+        .my_0()
+        .flex_shrink(1.)
+        .flex_basis(relative(share))
+        .min_h(MIN_PANEL_HEIGHT)
+        .pb_4()
+}
+
+fn render_header(title: String) -> Div {
+    render_header_line().child(render_title(title).flex_1().min_w_0().truncate())
+}
+
+pub fn render_title(title: String) -> Div {
     div()
-        .id(name)
-        .debug_selector(|| format!("show-{view:?}"))
+        .debug_selector(|| format!("title-{title}"))
+        .font_weight(FontWeight::BOLD)
+        .child(title.clone())
+}
+
+pub fn render_header_line() -> Div {
+    div()
         .flex_none()
         .flex()
         .items_center()
-        .gap_1()
-        .px_2()
-        .py_1()
-        .rounded_md()
-        .cursor_pointer()
-        .when(view == shown, |tab| tab.bg(theme::hover()))
-        .hover(|style| style.bg(theme::hover()))
-        .tooltip(tooltip::for_action(label, action))
-        .on_click(cx.listener(move |this, _, _, cx| this.show_sidebar(view, cx)))
-        .child(icon::render(&format!("tab-{name}"), icon))
-        .children(count.map(|count| count.to_string()))
+        .px(PADDING)
+        .pt(px(10.))
+        .pb(px(6.))
+}
+
+fn render_split_handle() -> impl IntoElement {
+    div()
+        .id("resize-panels")
+        .debug_selector(|| "resize-panels".into())
+        .flex_none()
+        .h(MARGIN)
+        .occlude()
+        .cursor_row_resize()
+        .on_drag(ResizePanels, |_, _, _, cx| cx.new(|_| Empty))
 }
 
 fn render_resize_handle(cx: &mut Context<Workspace>) -> impl IntoElement + use<> {
@@ -124,9 +125,9 @@ fn render_resize_handle(cx: &mut Context<Workspace>) -> impl IntoElement + use<>
         .debug_selector(|| "resize-sidebar".into())
         .absolute()
         .top_0()
-        .left(-RESIZE_HANDLE_WIDTH / 2.)
+        .left(-MARGIN)
         .h_full()
-        .w(RESIZE_HANDLE_WIDTH)
+        .w(MARGIN)
         .occlude()
         .cursor_col_resize()
         .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {

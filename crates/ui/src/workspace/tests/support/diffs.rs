@@ -56,7 +56,8 @@ pub fn open_changes(
     }
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
     resize(width, &mut window);
-    press("show-Changes", &mut window);
+    drag_split_to(px(200.), &mut window);
+    keys("secondary-b", &mut window);
     press("change-0", &mut window);
     draw(&mut window);
     (folder, window)
@@ -65,5 +66,22 @@ pub fn open_changes(
 pub fn keys(keystrokes: &str, cx: &mut VisualTestContext) {
     let main = keymap::OPEN_FOLDER.trim_end_matches('o');
     cx.simulate_keystrokes(&keystrokes.replace("secondary-", main));
+    draw(cx);
+}
+
+pub fn double_click(selector: &'static str, cx: &mut VisualTestContext) {
+    let position = cx.debug_bounds(selector).unwrap().center();
+    for click_count in 1..=2 {
+        cx.simulate_event(gpui::MouseDownEvent {
+            position,
+            click_count,
+            ..Default::default()
+        });
+        cx.simulate_event(gpui::MouseUpEvent {
+            position,
+            click_count,
+            ..Default::default()
+        });
+    }
     draw(cx);
 }

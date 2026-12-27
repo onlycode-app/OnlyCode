@@ -2,8 +2,6 @@ use std::f32::consts::FRAC_PI_2;
 
 use gpui::{AnyWindowHandle, WindowHandle};
 
-use project::Status;
-
 use super::*;
 use crate::painting::{PaintedApp, Painting, Sprite};
 
@@ -32,7 +30,7 @@ fn turned(painting: &Painting, turn: f32) -> usize {
 }
 
 #[test]
-fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
+fn turns_chevrons_and_numbers_lines() {
     let folder = sample_folder();
     fs::write(folder.path().join("app/main.rs"), "a\n".repeat(10)).unwrap();
     commit(&folder);
@@ -46,19 +44,17 @@ fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
     let painting = app.paint(window.into());
     let icons = painting.sprites_of(theme::icon()).len();
     assert!(icons > 0);
-    assert_eq!(turned(&painting, 0.), icons);
+    assert_eq!(
+        [turned(&painting, 0.), turned(&painting, 1.)],
+        [icons - 1, 1]
+    );
+    let others = painting.sprites_of(theme::line_number()).len();
     let painting = open(0, window, &mut app);
-    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [0, 0]);
+    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [1, 0]);
 
     let painting = open(1, window, &mut app);
     let digits = painting.sprites_of(theme::line_number());
-    assert_eq!(digits.len(), "1234567891011".len());
-
-    let edited = theme::status(Status::Modified);
-    let name = "README.md".len();
-    assert_eq!(painting.sprites_of(edited).len(), name);
-    let painting = open(2, window, &mut app);
-    assert_eq!(painting.sprites_of(edited).len(), 2 * name);
+    assert_eq!(digits.len() - others, "1234567891011".len());
 
     let workspace = app.cx.update(|cx| window.entity(cx).unwrap());
     app.update(window.into(), |_, cx| {
@@ -68,7 +64,41 @@ fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
         });
     });
     let painting = app.paint(window.into());
-    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [1, 1]);
+    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [2, 1]);
+}
+
+#[test]
+fn lights_up_the_hovered_button_of_a_row() {
+    let folder = sample_folder();
+    commit(&folder);
+    fs::write(folder.path().join("README.md"), "edited").unwrap();
+    let mut app = PaintedApp::new();
+    app.cx
+        .update(|cx| crate::start(Some(folder.path().into()), None, cx));
+    app.cx.run_until_parked();
+    let window: AnyWindowHandle = app.cx.update(|cx| cx.windows()[0]);
+    let is_lit = |painting: &Painting| {
+        let lit = theme::hover_on_row().into();
+        painting.quads.iter().any(|(_, color)| *color == lit)
+    };
+    let painting = app.paint(window);
+    let badge = theme::status(project::Status::Modified).into();
+    let mut quads = painting.quads.iter().rev();
+    let (badge, _) = quads.find(|(_, color)| *color == badge).unwrap();
+    for (distance, expected) in [(19., true), (120., false)] {
+        let position = point(badge.left() - px(distance), badge.center().y);
+        for _ in 0..2 {
+            app.update(window, |window, cx| {
+                let event = gpui::MouseMoveEvent {
+                    position,
+                    ..Default::default()
+                };
+                window.dispatch_event(gpui::PlatformInput::MouseMove(event), cx);
+            });
+            app.paint(window);
+        }
+        assert_eq!(is_lit(&app.paint(window)), expected);
+    }
 }
 
 #[test]

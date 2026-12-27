@@ -37,6 +37,8 @@ use side::Side;
 pub enum Event {
     OpenFile,
     Revert(Arc<FileDiff>, usize),
+    Stage(Arc<FileDiff>, usize),
+    Unstage(Arc<FileDiff>, usize),
 }
 
 pub struct DiffView {

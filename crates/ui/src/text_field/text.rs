@@ -10,6 +10,8 @@ pub enum Place {
     Next,
     PreviousWord,
     NextWord,
+    Above,
+    Below,
 }
 
 #[derive(Default)]
@@ -18,16 +20,25 @@ pub struct Text {
     anchor: usize,
     cursor: usize,
     marked: Option<Range<usize>>,
+    is_multiline: bool,
 }
 
 impl Text {
-    pub fn new(content: &str) -> Self {
+    pub fn multiline() -> Self {
         Self {
-            content: content.to_owned(),
-            anchor: content.len(),
-            cursor: content.len(),
-            marked: None,
+            is_multiline: true,
+            ..Self::default()
         }
+    }
+
+    pub fn is_multiline(&self) -> bool {
+        self.is_multiline
+    }
+
+    pub fn reset(&mut self, content: &str) {
+        content.clone_into(&mut self.content);
+        self.move_to(content.len(), false);
+        self.marked = None;
     }
 
     pub fn content(&self) -> &str {
@@ -89,7 +100,7 @@ impl Text {
     pub fn replace(&mut self, range: Option<Range<usize>>, text: &str) -> Range<usize> {
         let marked = self.marked.take();
         let range = range.or(marked).unwrap_or_else(|| self.selection());
-        let text: String = text.chars().filter(|it| !it.is_control()).collect();
+        let text: String = text.chars().filter(|it| self.accepts(*it)).collect();
         self.content.replace_range(range.clone(), &text);
         let inserted = range.start..range.start + text.len();
         self.move_to(inserted.end, false);
@@ -121,11 +132,42 @@ impl Text {
         find(range.start)..find(range.end)
     }
 
+    fn accepts(&self, character: char) -> bool {
+        !character.is_control() || (self.is_multiline && character == '\n')
+    }
+
+    fn find_above(&self) -> usize {
+        let start = line_start(&self.content[..self.cursor]);
+        let Some(end) = start.checked_sub(1) else {
+            return 0;
+        };
+        let above = line_start(&self.content[..end]);
+        above + self.find_column(&self.content[above..end])
+    }
+
+    fn find_below(&self) -> usize {
+        let after = &self.content[self.cursor..];
+        let Some(end) = after.find('\n') else {
+            return self.content.len();
+        };
+        let below = self.cursor + end + 1;
+        let line = self.content[below..].split('\n').next().unwrap_or_default();
+        below + self.find_column(line)
+    }
+
+    fn find_column(&self, line: &str) -> usize {
+        let start = line_start(&self.content[..self.cursor]);
+        let column = self.content[start..self.cursor].graphemes(true).count();
+        line.graphemes(true).take(column).map(str::len).sum()
+    }
+
     fn find(&self, place: Place) -> usize {
         let (before, after) = self.content.split_at(self.cursor);
         match place {
-            Place::Start => 0,
-            Place::End => self.content.len(),
+            Place::Start => line_start(before),
+            Place::End => self.cursor + after.find('\n').unwrap_or(after.len()),
+            Place::Above => self.find_above(),
+            Place::Below => self.find_below(),
             Place::Previous => {
                 let last = before.graphemes(true).next_back();
                 self.cursor - last.map_or(0, str::len)
@@ -143,4 +185,8 @@ impl Text {
             }
         }
     }
+}
+
+fn line_start(before: &str) -> usize {
+    before.rfind('\n').map_or(0, |index| index + 1)
 }

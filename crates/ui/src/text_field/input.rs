@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window, point};
+use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window, point, px};
 
 use super::TextField;
 
@@ -79,10 +79,11 @@ impl EntityInputHandler for TextField {
     ) -> Option<Bounds<Pixels>> {
         let layout = self.layout.as_ref()?;
         let range = self.text.range_in_utf8(range);
-        let x = |offset| bounds.left() + layout.line.x_for_index(offset) - layout.scroll;
+        let shift = bounds.origin - layout.bounds.origin;
+        let end = layout.position(range.end) + point(px(0.), layout.line_height);
         Some(Bounds::from_corners(
-            point(x(range.start), bounds.top()),
-            point(x(range.end), bounds.bottom()),
+            layout.position(range.start) + shift,
+            end + shift,
         ))
     }
 

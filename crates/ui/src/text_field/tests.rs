@@ -1,4 +1,4 @@
-use gpui::{EntityInputHandler, Modifiers, TestAppContext, VisualTestContext};
+use gpui::{EntityInputHandler, Modifiers, MouseDownEvent, TestAppContext, VisualTestContext};
 
 use super::*;
 use crate::keymap;
@@ -38,6 +38,34 @@ fn edits_text_with_the_keyboard(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn edits_several_lines(cx: &mut TestAppContext) {
+    let (field, cx) = open_field(cx);
+    field.update(cx, |field, _| field.text = Text::multiline());
+    let steps = [
+        ("a b c enter d enter e f g", "abc\nd\nefg"),
+        ("up x", "abc\ndx\nefg"),
+        ("up end y up z", "zabcy\ndx\nefg"),
+        ("end shift-down backspace", "zabcy\nefg"),
+        ("down down w", "zabcy\nefgw"),
+        ("home backspace", "zabcyefgw"),
+    ];
+    for (keys, expected) in steps {
+        cx.simulate_keystrokes(keys);
+        assert_eq!(content(&field, cx), expected, "{keys}");
+    }
+    cx.simulate_keystrokes("enter end 1");
+    let bounds = cx
+        .debug_bounds("text-field")
+        .unwrap_or_else(|| cx.debug_bounds("commit-message").unwrap());
+    cx.simulate_click(
+        bounds.origin + gpui::point(px(11.), px(9.)),
+        Modifiers::default(),
+    );
+    cx.simulate_keystrokes("2");
+    assert!(content(&field, cx).starts_with('2'));
+}
+
+#[gpui::test]
 fn composes_accents_and_reports_positions_in_utf16(cx: &mut TestAppContext) {
     let (field, cx) = open_field(cx);
     cx.simulate_input("🌞 ");
@@ -63,7 +91,7 @@ fn selects_text_with_the_mouse_and_follows_the_cursor(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let bounds = cx.debug_bounds("text-field").unwrap();
     let scroll = |cx: &VisualTestContext| {
-        field.read_with(cx, |field, _| field.layout.as_ref().unwrap().scroll)
+        field.read_with(cx, |field, _| field.layout.as_ref().unwrap().scroll.x)
     };
     assert!(scroll(cx) > px(0.));
     cx.simulate_keystrokes("home");

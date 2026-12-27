@@ -1,4 +1,5 @@
 mod acting;
+mod branches;
 mod chats;
 mod diffs;
 mod editing;
@@ -9,6 +10,7 @@ mod painting;
 mod projects;
 mod reading;
 mod reviews;
+mod source_control;
 mod support;
 
 use std::{fs, process::Command, time::Duration};
@@ -49,25 +51,13 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     let file_icon = cx.debug_bounds("icon-readme").unwrap();
     assert_eq!(file_icon.left(), folder_icon.left());
     assert_eq!(file_icon.size, folder_icon.size);
+    assert_eq!(file_icon.size.width, px(18.));
     click("entry-0", cx);
     assert!(cx.debug_bounds("icon-folder-app-open").is_some());
     click("entry-0", cx);
     assert!(cx.debug_bounds("icon-chevron").is_none());
     assert!(cx.debug_bounds("icon-folder-open").is_none());
 
-    use_icon_pack("plain", cx);
-    let [folder_icon, file_icon] =
-        ["icon-folder", "icon-file"].map(|icon| cx.debug_bounds(icon).unwrap());
-    assert_eq!(file_icon.left(), folder_icon.left());
-    assert_eq!(file_icon.size, folder_icon.size);
-    assert_eq!(file_icon.size.width, file_icon::SIZE);
-    assert!(cx.debug_bounds("icon-readme").is_none());
-    assert_eq!(checked_icon_packs(cx), ["plain"]);
-    use_icon_pack("missing", cx);
-    assert!(error(&workspace, cx).is_some());
-    use_icon_pack("file-icons", cx);
-    assert_eq!(error(&workspace, cx), None);
-    assert!(cx.debug_bounds("icon-book").is_some());
     let window_width = cx.update(|window, _| window.viewport_size().width);
     assert_eq!(
         cx.debug_bounds("entry-0").unwrap().right(),
@@ -81,9 +71,10 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     assert_eq!(island.bottom(), window_height - island::MARGIN);
     let handle = cx.debug_bounds("resize-sidebar").unwrap();
     let sidebar_edge = cx.debug_bounds("sidebar").unwrap().left();
-    assert_eq!(handle.center().x, sidebar_edge);
+    let main_edge = cx.debug_bounds("main-area").unwrap().right();
+    assert_eq!([handle.left(), handle.right()], [main_edge, sidebar_edge]);
     drag_sidebar_to(window_width - px(400.), cx);
-    assert_eq!(sidebar_width(cx), px(400.) - island::MARGIN);
+    assert_eq!(sidebar_width(cx), px(400.) - island::MARGIN * 1.5);
     drag_sidebar_to(window_width - px(20.), cx);
     assert_eq!(sidebar_width(cx), px(160.));
     drag_sidebar_to(px(10.), cx);
@@ -108,9 +99,8 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
 
     click("entry-0", cx);
     assert_eq!(names(&workspace, cx), ["app", "main.rs", "README.md"]);
-    assert!(cx.debug_bounds("icon-folder").is_none());
-    assert!(cx.debug_bounds("icon-folder-open").is_some());
-    let icon = cx.debug_bounds("icon-folder-open").unwrap();
+    assert!(cx.debug_bounds("icon-folder-app").is_none());
+    let icon = cx.debug_bounds("icon-folder-app-open").unwrap();
     let guide = cx.debug_bounds("guide-1-0").unwrap();
     assert_eq!(guide.center().x, icon.center().x);
     let row = cx.debug_bounds("entry-0").unwrap();
@@ -143,23 +133,6 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     git(&repository, &["add", "README.md", "app"]);
     cx.simulate_keystrokes(keymap::OPEN_FOLDER);
     choose(&repository, cx);
-    assert!(cx.debug_bounds("status-0-Added").is_some());
-    assert!(cx.debug_bounds("status-1-Added").is_some());
-    click("entry-0", cx);
-    assert!(cx.debug_bounds("status-0-Added").is_some());
-    click("entry-0", cx);
-
-    commit(&repository);
-    refresh_changes(cx);
-    assert!(cx.debug_bounds("status-0-Added").is_none());
-    assert!(cx.debug_bounds("status-1-Added").is_none());
-
-    fs::write(repository.path().join("README.md"), "edited").unwrap();
-    fs::write(repository.path().join("app/main.rs"), "edited").unwrap();
-    refresh_changes(cx);
-    assert!(cx.debug_bounds("status-1-Modified").is_some());
-    assert!(cx.debug_bounds("status-0-Modified").is_some());
-
     assert!(cx.debug_bounds("file-view").is_none());
     click("entry-1", cx);
     assert!(cx.debug_bounds("file-view").is_some());

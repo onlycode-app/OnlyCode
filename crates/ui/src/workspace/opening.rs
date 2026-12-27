@@ -6,11 +6,12 @@ use project::{Project, SavedProject};
 use super::Workspace;
 use crate::{
     menu::{NewProject, OpenFolder},
-    open_files::OpenFiles,
+    open_tabs::OpenTabs,
     project_sheet::{Event, ProjectSheet},
     projects,
     review::Review,
-    sidebar::SidebarView,
+    source_control::SourceControl,
+    watching,
 };
 
 const LEAVE: Duration = Duration::from_millis(250);
@@ -73,7 +74,7 @@ impl Workspace {
                 Ok(project) => {
                     self.close_sheet(window, cx);
                     self.open_project(Ok(project), Some(saved.name.clone()), cx);
-                    self.show_sidebar(SidebarView::Files, cx);
+                    self.show_sidebar(cx);
                 }
                 Err(error) => {
                     sheet.update(cx, |sheet, cx| sheet.show_problem(error.to_string(), cx));
@@ -116,11 +117,13 @@ impl Workspace {
     }
 
     fn show_project(&mut self, project: Project, cx: &mut Context<Self>) {
+        self.watcher = watching::start(project.folders().to_vec(), self.signals.clone(), cx);
         self.project = Some(project);
-        self.open_files = OpenFiles::default();
-        self.open_diff = None;
+        self.tabs = OpenTabs::default();
         self.places.clear();
         self.reverts.clear();
+        self.source_control = SourceControl::new(cx);
+        self.picker = None;
         self.notice = None;
         self.review
             .update(cx, |review, _| *review = Review::default());

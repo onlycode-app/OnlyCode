@@ -7,7 +7,6 @@ mod diff_view;
 mod entry_icon;
 mod entry_list;
 mod entry_name;
-mod file_header;
 mod file_icon;
 mod file_view;
 mod highlighting;
@@ -18,9 +17,11 @@ mod main_area;
 mod menu;
 mod menu_bar;
 mod motion;
-mod open_files;
+mod open_tabs;
 #[cfg(test)]
 mod painting;
+mod picker;
+mod popup;
 mod project_sheet;
 mod projects;
 mod reveal;
@@ -28,12 +29,15 @@ mod review;
 mod settings;
 mod shortcut;
 mod sidebar;
+mod source_control;
+mod tab_actions;
 mod tab_bar;
 mod tab_characters;
 mod tab_folder;
 mod text_field;
 mod theme;
 mod tooltip;
+mod watching;
 mod window_options;
 mod workspace;
 
@@ -49,6 +53,7 @@ pub fn run(folder: Option<PathBuf>) {
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx| {
             motion::init(cx);
+            watching::init(cx);
             start(folder, Library::of_user(), cx);
         });
 }
@@ -56,6 +61,7 @@ pub fn run(folder: Option<PathBuf>) {
 fn start(folder: Option<PathBuf>, library: Option<Library>, cx: &mut App) {
     keymap::init(cx);
     file_icon::init(cx);
+    menu::update(cx);
     let loading = projects::init(library, cx);
     open_main_window(folder, loading, cx);
     cx.activate(true);

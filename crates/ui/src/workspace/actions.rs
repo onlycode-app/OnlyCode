@@ -1,4 +1,4 @@
-use gpui::{Context, Div, KeyDownEvent, prelude::*};
+use gpui::{Context, Div, KeyDownEvent, Window, prelude::*};
 
 use super::Workspace;
 use crate::{
@@ -6,16 +6,18 @@ use crate::{
     keymap::{DIFF_CONTEXT, SEARCH_CONTEXT},
     menu::*,
     settings::{self, Settings},
-    sidebar::SidebarView,
 };
 
 impl Workspace {
-    pub(super) fn handle_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
+    pub(super) fn handle_actions(&self, root: Div, window: &Window, cx: &mut Context<Self>) -> Div {
         let root = self.handle_panel_actions(root, cx);
         let root = self.handle_setting_actions(root, cx);
         let root = self.handle_saving_actions(root, cx);
         let root = self.handle_opening_actions(root, cx);
-        let Some(diff) = &self.open_diff else {
+        if self.source_control.is_typing(window, cx) {
+            return root;
+        }
+        let Some(diff) = self.tabs.active_diff() else {
             return self.handle_editing_actions(root, cx);
         };
         let is_searching = diff.read(cx).is_searching();
@@ -35,23 +37,26 @@ impl Workspace {
     fn handle_opening_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         root.on_action(cx.listener(Self::draft_project))
             .on_action(cx.listener(Self::choose_folder))
-            .on_action(cx.listener(Self::use_icon_pack))
-            .on_action(cx.listener(Self::close_shown_item))
+            .on_action(cx.listener(Self::close_active_tab))
             .on_action(cx.listener(Self::next_tab))
             .on_action(cx.listener(Self::previous_tab))
     }
 
     fn handle_panel_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
-        root.on_action(cx.listener(|this, _: &HideFullName, _, cx| this.dismiss(cx)))
-            .on_action(cx.listener(|this, _: &ToggleChat, _, cx| this.toggle_chat(cx)))
-            .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
-            .on_action(cx.listener(|this, _: &UndoRevert, _, cx| this.undo_revert(cx)))
-            .on_action(cx.listener(|this, _: &ShowFiles, _, cx| {
-                this.show_sidebar(SidebarView::Files, cx);
-            }))
-            .on_action(cx.listener(|this, _: &ShowChanges, _, cx| {
-                this.show_sidebar(SidebarView::Changes, cx);
-            }))
+        root.on_action(cx.listener(|this, _: &HideFullName, window, cx| {
+            this.stop_typing(window, cx);
+            this.dismiss(cx);
+        }))
+        .on_action(cx.listener(|this, _: &ToggleChat, _, cx| this.toggle_chat(cx)))
+        .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
+        .on_action(cx.listener(|this, _: &UndoRevert, _, cx| this.undo_revert(cx)))
+        .on_action(cx.listener(|this, _: &CommitChanges, _, cx| this.commit_selected(cx)))
+        .on_action(cx.listener(|this, _: &ShowFiles, _, cx| {
+            this.show_sidebar(cx);
+        }))
+        .on_action(cx.listener(|this, _: &ShowChanges, _, cx| {
+            this.show_sidebar(cx);
+        }))
     }
 
     fn handle_setting_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
@@ -136,6 +141,7 @@ impl Workspace {
     fn dismiss(&mut self, cx: &mut Context<Self>) {
         self.dismiss_full_name(cx);
         self.hide_notice(cx);
+        self.close_menu(cx);
         if let Some(menu_bar) = &self.menu_bar {
             menu_bar.update(cx, |bar, cx| bar.close(cx));
         }

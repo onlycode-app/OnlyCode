@@ -9,7 +9,6 @@ pub const HEIGHT: Pixels = px(30.);
 #[derive(Default)]
 pub struct MenuBar {
     open: Option<usize>,
-    submenu: Option<String>,
 }
 
 impl MenuBar {
@@ -19,7 +18,6 @@ impl MenuBar {
 
     fn show(&mut self, menu: Option<usize>, cx: &mut Context<Self>) {
         self.open = menu;
-        self.submenu = None;
         cx.notify();
     }
 
@@ -50,7 +48,7 @@ impl MenuBar {
             }))
             .child(menu.name);
         let items = is_open.then(|| {
-            let list = self.render_items(menu.items, false, window, cx);
+            let list = Self::render_items(menu.items, window, cx);
             deferred(list.top_full().left_0()).with_priority(2)
         });
         div().relative().child(title).children(items)

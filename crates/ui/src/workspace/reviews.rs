@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use gpui::{Context, Entity};
+use project::{stage_change, unstage_change};
 
 use super::{Workspace, notices::NoticeKind};
 use crate::{
@@ -34,7 +35,7 @@ impl Workspace {
     }
 
     pub(super) fn toggle_reviewed(&mut self, cx: &mut Context<Self>) {
-        let Some(diff) = self.open_diff.clone() else {
+        let Some(diff) = self.tabs.active_diff().cloned() else {
             return;
         };
         let path = diff.read(cx).path.clone();
@@ -55,6 +56,12 @@ impl Workspace {
         match event {
             Event::OpenFile => self.open_shown_file(cx),
             Event::Revert(diff, index) => Self::revert(diff.clone(), *index, cx),
+            Event::Stage(diff, index) => {
+                self.change_index(diff.clone(), *index, stage_change, cx);
+            }
+            Event::Unstage(diff, index) => {
+                self.change_index(diff.clone(), *index, unstage_change, cx);
+            }
         }
     }
 
@@ -64,7 +71,7 @@ impl Workspace {
         go: fn(&mut DiffView, &mut Context<DiffView>) -> bool,
         cx: &mut Context<Self>,
     ) {
-        let Some(diff) = self.open_diff.clone() else {
+        let Some(diff) = self.tabs.active_diff().cloned() else {
             return;
         };
         let notice = NoticeKind::LeaveFile(step);

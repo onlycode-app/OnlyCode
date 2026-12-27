@@ -4,7 +4,7 @@ use gpui::{
     Context, Div, Pixels, Stateful, UniformListScrollHandle, Window, div, prelude::*, px,
     uniform_list,
 };
-use project::{Entry, Status};
+use project::Entry;
 
 use crate::{
     entry_icon, entry_name, file_icon,
@@ -80,14 +80,7 @@ fn render_row(
     let project = workspace.project.as_ref()?;
     let entry = project.entries().get(index)?;
     let guides = render_guides(index, project.entries());
-    let row = render_entry(
-        index,
-        entry,
-        project.status(&entry.path),
-        workspace,
-        frame,
-        cx,
-    );
+    let row = render_entry(index, entry, workspace, frame, cx);
     let row = row.children(guides);
     Some(row.opacity(frame.opacity(index)))
 }
@@ -95,7 +88,6 @@ fn render_row(
 fn render_entry(
     index: usize,
     entry: &Entry,
-    status: Option<Status>,
     workspace: &Workspace,
     frame: Frame,
     cx: &mut Context<Workspace>,
@@ -127,11 +119,9 @@ fn render_entry(
                 .mr(NAME_GAP)
                 .child(entry_icon::render(entry, is_expanded, cx)),
         )
-        .child(entry_name::render(index, &entry.name, status))
+        .child(entry_name::render(index, &entry.name))
         .children(
-            full_name.map(|max_width| {
-                entry_name::render_full(index, &entry.name, status, max_width, cx)
-            }),
+            full_name.map(|max_width| entry_name::render_full(index, &entry.name, max_width, cx)),
         )
 }
 

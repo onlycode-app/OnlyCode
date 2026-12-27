@@ -1,14 +1,14 @@
-use gpui::{Action, App, Menu, MenuItem, actions};
-use icons::IconPack;
+use gpui::{App, Menu, MenuItem, actions};
 use project::Whitespace;
 
-use crate::{file_icon, settings};
+use crate::settings;
 
 actions!(
     onlycode,
     [
         CloseSearch,
         CloseTab,
+        CommitChanges,
         Copy,
         Find,
         FindNext,
@@ -44,12 +44,6 @@ actions!(
     ]
 );
 
-#[derive(Clone, PartialEq, Action)]
-#[action(namespace = onlycode, no_json)]
-pub struct UseIconPack {
-    pub name: String,
-}
-
 pub fn update(cx: &mut App) {
     cx.set_menus([
         Menu::new("OnlyCode").items([MenuItem::action("Quit OnlyCode", Quit)]),
@@ -67,7 +61,7 @@ pub fn update(cx: &mut App) {
             MenuItem::action("Copy", Copy),
             MenuItem::action("Find…", Find),
         ]),
-        view_menu(cx),
+        view_menu(),
         review_menu(cx),
         Menu::new("Window").items([
             MenuItem::action("Next Tab", NextTab),
@@ -76,14 +70,12 @@ pub fn update(cx: &mut App) {
     ]);
 }
 
-fn view_menu(cx: &App) -> Menu {
+fn view_menu() -> Menu {
     Menu::new("View").items([
-        MenuItem::submenu(icon_pack_menu(cx)),
-        MenuItem::separator(),
         MenuItem::action("Files", ShowFiles),
-        MenuItem::action("Changes", ShowChanges),
+        MenuItem::action("Git", ShowChanges),
         MenuItem::action("Show or Hide Chats", ToggleChat),
-        MenuItem::action("Show or Hide Files and Changes", ToggleSidebar),
+        MenuItem::action("Show or Hide Files and Git", ToggleSidebar),
         MenuItem::separator(),
         MenuItem::action("Bigger Code", ZoomIn),
         MenuItem::action("Smaller Code", ZoomOut),
@@ -97,6 +89,7 @@ fn review_menu(cx: &App) -> Menu {
     Menu::new("Review").items([
         MenuItem::action("Mark as Reviewed", ToggleReviewed),
         MenuItem::action("Revert Change", RevertChange),
+        MenuItem::action("Commit", CommitChanges),
         MenuItem::separator(),
         MenuItem::action("Next Change", NextChange),
         MenuItem::action("Previous Change", PreviousChange),
@@ -108,12 +101,4 @@ fn review_menu(cx: &App) -> Menu {
         MenuItem::action("Wrap Long Lines", ToggleWrap).checked(settings.wraps_lines),
         MenuItem::action("Ignore Whitespace", ToggleWhitespace).checked(ignores_whitespace),
     ])
-}
-
-fn icon_pack_menu(cx: &App) -> Menu {
-    let items = IconPack::available().into_iter().map(|name| {
-        let is_active = name == file_icon::active_pack(cx);
-        MenuItem::action(name.clone(), UseIconPack { name }).checked(is_active)
-    });
-    Menu::new("File Icons").items(items)
 }

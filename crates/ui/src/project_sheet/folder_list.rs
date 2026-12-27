@@ -10,9 +10,9 @@ use gpui::{
 use super::ProjectSheet;
 use crate::{icon, motion::QUICK, theme};
 
-const FOLDER: &[u8] = include_bytes!("../../../../assets/icons/interface/folder.svg");
-const PLUS: &[u8] = include_bytes!("../../../../assets/icons/interface/plus.svg");
-const REMOVE: &[u8] = include_bytes!("../../../../assets/icons/interface/x.svg");
+const FOLDER: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/folder.svg");
+const PLUS: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/plus.svg");
+const REMOVE: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/x.svg");
 const ROW_HEIGHT: Pixels = px(55.);
 const VERBATIM_PREFIX: &str = r"\\?\";
 

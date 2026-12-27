@@ -16,7 +16,7 @@ const NEW_CHAT: Action = Action {
     label: "New chat",
     icon: (
         "edit",
-        include_bytes!("../../../assets/icons/interface/edit.svg"),
+        include_bytes!("../../../assets/icons/interface/svgs/edit.svg"),
     ),
 };
 const ACTIONS: [Action; 2] = [
@@ -24,14 +24,14 @@ const ACTIONS: [Action; 2] = [
         label: "Search",
         icon: (
             "search",
-            include_bytes!("../../../assets/icons/interface/search.svg"),
+            include_bytes!("../../../assets/icons/interface/svgs/search.svg"),
         ),
     },
     Action {
         label: "Plugins",
         icon: (
             "puzzle",
-            include_bytes!("../../../assets/icons/interface/puzzle.svg"),
+            include_bytes!("../../../assets/icons/interface/svgs/puzzle.svg"),
         ),
     },
 ];
@@ -39,7 +39,7 @@ const SETTINGS: Action = Action {
     label: "Settings",
     icon: (
         "settings",
-        include_bytes!("../../../assets/icons/interface/settings.svg"),
+        include_bytes!("../../../assets/icons/interface/svgs/settings.svg"),
     ),
 };
 

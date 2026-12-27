@@ -124,7 +124,7 @@ fn keeps_the_window_behind_the_sheet_still(cx: &mut TestAppContext) {
     cx.simulate_input("a b");
     keys(keymap::CLOSE_TAB, cx);
     assert!(is_shown("diff-view", cx) && is_shown("reviewed-0-1", cx));
-    press("show-Files", cx);
+    press("entry-0", cx);
     press("project-scrim", cx);
     assert!(is_shown("diff-view", cx) && is_shown("project-sheet", cx));
 
@@ -175,17 +175,17 @@ fn runs_actions_from_the_menu_bar(cx: &mut TestAppContext) {
     assert!(is_shown("menu-item-New Project…", cx));
     hover_item("menu-bar-View", cx);
     assert!(!is_shown("menu-item-New Project…", cx));
-    hover_item("menu-item-File Icons", cx);
-    press("menu-item-plain", cx);
-    assert_eq!(checked_icon_packs(cx), ["plain"]);
-    assert!(!is_shown("menu-item-File Icons", cx));
-
-    press("menu-bar-View", cx);
+    press("menu-item-Files", cx);
+    assert!(!is_shown("menu-item-Files", cx));
+    press("menu-bar-File", cx);
     draw(cx);
-    hover_item("menu-item-File Icons", cx);
-    assert!(is_shown("icon-checked", cx));
-    hover_item("menu-item-Files", cx);
-    assert!(!is_shown("menu-item-plain", cx));
+    let autosaves = is_shown("icon-checked", cx);
+    press("menu-item-Autosave", cx);
+    press("menu-bar-File", cx);
+    draw(cx);
+    assert_eq!(is_shown("icon-checked", cx), !autosaves);
+    hover_item("menu-bar-View", cx);
+    assert!(is_shown("menu-item-Files", cx));
     keys("escape", cx);
     assert!(!is_shown("menu-item-Files", cx));
 

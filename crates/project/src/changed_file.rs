@@ -4,12 +4,11 @@ use std::{
     time::SystemTime,
 };
 
-use crate::{FileDiff, Status, Whitespace, diff::identity};
+use crate::{FileDiff, Whitespace, diff::identity};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChangedFile {
     pub path: PathBuf,
-    pub status: Status,
     pub is_deleted: bool,
     pub changes: Vec<u64>,
     version: Version,
@@ -25,7 +24,6 @@ struct Version {
 impl ChangedFile {
     pub(crate) fn read(
         path: &Path,
-        status: Status,
         head: Option<&str>,
         whitespace: Whitespace,
         last: &[Self],
@@ -38,7 +36,6 @@ impl ChangedFile {
         };
         Self {
             path: path.to_path_buf(),
-            status,
             is_deleted: version.on_disk.is_none(),
             changes,
             version,

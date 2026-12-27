@@ -7,7 +7,7 @@ use crate::{
     theme,
 };
 
-const CLOSE: &[u8] = include_bytes!("../../../../../assets/icons/interface/x.svg");
+const CLOSE: &[u8] = include_bytes!("../../../../../assets/icons/interface/svgs/x.svg");
 
 pub fn render(view: &DiffView, cx: &mut Context<DiffView>) -> Option<impl IntoElement + use<>> {
     let query = view.search.query.clone()?;

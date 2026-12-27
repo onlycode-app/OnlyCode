@@ -1,10 +1,15 @@
 use std::{io, sync::Arc};
 
 use gpui::{AppContext, Context};
-use project::{FileDiff, Revert};
+use project::{Discard, FileDiff, Revert};
 
 use super::{Workspace, notices::NoticeKind};
 use crate::diff_view::DiffView;
+
+pub enum Undo {
+    Change(Revert),
+    Files(Discard),
+}
 
 impl Workspace {
     pub(super) fn revert(diff: Arc<FileDiff>, index: usize, cx: &mut Context<Self>) {
@@ -19,7 +24,7 @@ impl Workspace {
 
     fn finish_revert(&mut self, result: io::Result<Revert>, cx: &mut Context<Self>) {
         let result = result.map(|revert| {
-            self.reverts.push(revert);
+            self.reverts.push(Undo::Change(revert));
             self.show_notice("Change reverted".into(), NoticeKind::Reverted, cx);
         });
         self.show_result(result, cx);
@@ -32,8 +37,11 @@ impl Workspace {
             return;
         };
         self.hide_notice(cx);
-        self.show_result(revert.undo(), cx);
-        self.update_diff(cx, DiffView::reload);
-        self.refresh_changes(cx).detach();
+        let result = match revert {
+            Undo::Change(revert) => revert.undo(),
+            Undo::Files(discard) => discard.undo(),
+        };
+        let reloaded = self.reload_everything(cx);
+        self.show_result(result.and(reloaded), cx);
     }
 }
