@@ -12,7 +12,13 @@ use crate::{
 impl FileView {
     pub fn reload(&mut self, view: Self, cx: &App) {
         let rows = self.layout.map(|layout| view.wrap_lines(layout, cx));
+        let edits = if self.file.text == view.file.text {
+            mem::take(&mut self.edits)
+        } else {
+            Vec::new()
+        };
         *self = Self {
+            edits,
             scroll: self.scroll.clone(),
             viewport: mem::take(&mut self.viewport),
             layout: self.layout,

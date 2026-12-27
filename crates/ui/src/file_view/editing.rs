@@ -38,10 +38,23 @@ impl FileView {
         self.anchor = start;
     }
 
+    pub fn undo(&mut self, cx: &mut Context<Workspace>) {
+        if let Some((range, text)) = self.edits.pop() {
+            self.splice(range, &text, cx);
+        }
+    }
+
     fn replace(&mut self, range: Range<usize>, text: &str, cx: &mut Context<Workspace>) {
         if range.is_empty() && text.is_empty() {
             return;
         }
+        let replaced = self.file.text[range.clone()].to_owned();
+        self.edits
+            .push((range.start..range.start + text.len(), replaced));
+        self.splice(range, text, cx);
+    }
+
+    fn splice(&mut self, range: Range<usize>, text: &str, cx: &mut Context<Workspace>) {
         let first = self.file.text[..range.start].matches('\n').count();
         let removed = self.file.text[range.clone()].matches('\n').count();
         let end = range.start + text.len();
