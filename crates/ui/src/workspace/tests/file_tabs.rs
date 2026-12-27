@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::*;
-use crate::{file_view::FileView, tab_folder};
+use crate::{file_view::FileView, open_tabs::Tab, tab_folder};
 
 const LAST_LINE: &str = "line-299";
 
@@ -29,7 +29,7 @@ fn opens_files_in_tabs(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_tabs(workspace, &["a.rs", "b.rs", "c.rs"], "c.rs", cx);
     workspace.read_with(cx, |workspace, _| {
-        let views = workspace.open_files.views().iter();
+        let views = workspace.tabs.all().iter().filter_map(Tab::file);
         let counts: Vec<_> = views.map(|view| view.highlights.len()).collect();
         assert_eq!(counts, [301, 301, 301]);
     });
@@ -84,32 +84,51 @@ fn opens_files_in_tabs(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn shows_changes_over_the_tabs(cx: &mut TestAppContext) {
-    let (_folder, mut window) = open_changes(&[("a.md", "a\n", "b\n")], 1400., cx);
+fn opens_changes_in_tabs(cx: &mut TestAppContext) {
+    let files = [("a.md", "a\n", "b\n"), ("b.md", "b\n", "c\n")];
+    let (folder, mut window) = open_changes(&files, 1400., cx);
     let cx = &mut window;
-    assert!(!is_shown("tabs", cx));
-    keys("f4", cx);
-    assert!(is_shown("active-tab-0", cx) && !is_shown("diff-view", cx));
+    assert!(is_shown("active-tab-0", cx) && is_shown("diff-tab-0", cx));
     #[cfg(target_os = "macos")]
     assert!(cx.debug_bounds("active-tab-0").unwrap().left() > px(80.));
+    keys("secondary-alt-b", cx);
+    assert!(!is_shown("sidebar", cx) && is_shown("icon-markdown", cx));
+    keys("secondary-alt-b", cx);
 
-    for back in [keymap::CLOSE_TAB, keymap::NEXT_TAB, keymap::PREVIOUS_TAB] {
+    keys("f4", cx);
+    assert!(is_shown("tab-0", cx) && is_shown("active-tab-1", cx));
+    assert!(!is_shown("diff-tab-1", cx) && !is_shown("diff-view", cx));
+    cx.simulate_input("x");
+    assert!(is_shown("unsaved-1", cx));
+    for switch in [keymap::NEXT_TAB, keymap::PREVIOUS_TAB] {
         press("open-changes", cx);
-        assert!(is_shown("diff-view", cx) && is_shown("tab-0", cx));
-        keys(back, cx);
-        assert!(is_shown("active-tab-0", cx) && !is_shown("diff-view", cx));
+        assert!(is_shown("active-tab-0", cx) && is_shown("diff-view", cx));
+        assert!(!is_shown("tab-2", cx) && !is_shown("open-changes", cx));
+        keys(switch, cx);
+        assert!(is_shown("active-tab-1", cx) && !is_shown("diff-view", cx));
     }
-    press("open-changes", cx);
     press("tab-0", cx);
-    assert!(is_shown("active-tab-0", cx) && !is_shown("diff-view", cx));
+    keys("secondary-s", cx);
+    assert!(!is_shown("unsaved-1", cx));
+    let saved = fs::read_to_string(folder.path().join("a.md")).unwrap();
+    assert_eq!(saved, "xb\n");
 
-    press("open-changes", cx);
-    press("close-tab-0", cx);
-    assert!(is_shown("diff-view", cx) && !is_shown("tabs", cx));
-    keys(keymap::NEXT_TAB, cx);
-    assert!(is_shown("diff-view", cx));
-    keys(keymap::CLOSE_TAB, cx);
-    assert!(!is_shown("file-view", cx));
+    press("change-1", cx);
+    assert!(is_shown("active-tab-0", cx) && is_shown("preview-tab-0", cx));
+    assert!(!is_shown("tab-2", cx));
+    double_click("active-tab-0", cx);
+    assert!(is_shown("diff-tab-0", cx) && !is_shown("preview-tab-0", cx));
+    press("change-0", cx);
+    assert!(is_shown("active-tab-1", cx) && is_shown("preview-tab-1", cx));
+    double_click("change-0", cx);
+    assert!(is_shown("diff-tab-1", cx) && !is_shown("preview-tab-1", cx));
+    keys("alt-right", cx);
+    assert!(is_shown("active-tab-0", cx) && !is_shown("tab-3", cx));
+
+    for _ in 0..3 {
+        keys(keymap::CLOSE_TAB, cx);
+    }
+    assert!(!is_shown("tabs", cx) && !is_shown("file-view", cx));
 }
 
 fn assert_tabs(
@@ -124,10 +143,10 @@ fn assert_tabs(
             let path = view.file.path.strip_prefix(root).unwrap();
             path.to_string_lossy().replace('\\', "/")
         };
-        let files = &workspace.open_files;
-        let open: Vec<_> = files.views().iter().map(name).collect();
+        let tabs = &workspace.tabs;
+        let open: Vec<_> = tabs.all().iter().filter_map(Tab::file).map(name).collect();
         assert_eq!(open, names);
-        assert_eq!(files.active().map(name).unwrap_or_default(), active);
+        assert_eq!(tabs.active_file().map(name).unwrap_or_default(), active);
     });
 }
 

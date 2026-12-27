@@ -1,7 +1,9 @@
 mod diffs;
+mod repositories;
 
 use super::*;
 pub use diffs::*;
+pub use repositories::*;
 
 pub fn sample_folder() -> TempDir {
     let folder = tempfile::tempdir().unwrap();
@@ -122,7 +124,7 @@ pub fn highlights(
     cx: &VisualTestContext,
 ) -> Vec<Vec<(String, Token)>> {
     workspace.read_with(cx, |workspace, _| {
-        let view = workspace.open_files.active().unwrap();
+        let view = workspace.tabs.active_file().unwrap();
         let lines = view.lines.iter().zip(&view.highlights);
         lines
             .map(|(line, spans)| {

@@ -1,11 +1,12 @@
 mod drawing;
 mod input;
+mod lines;
+mod mouse;
 pub mod text;
 
 use gpui::{
-    Action, Bounds, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, MouseButton,
-    MouseDownEvent, MouseMoveEvent, Pixels, Point, ShapedLine, SharedString, Window, div,
-    prelude::*, px,
+    Action, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, MouseButton,
+    SharedString, Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -13,7 +14,8 @@ use crate::{
     menu::{Copy, Paste},
     theme,
 };
-use drawing::TextLine;
+use drawing::TextArea;
+use lines::Layout;
 use text::{Place, Text};
 
 gpui::actions!(text_field, [Cut, SelectAll, Submit]);
@@ -32,12 +34,6 @@ pub struct Erase(pub Place);
 pub enum Event {
     Changed,
     Submitted,
-}
-
-pub struct Layout {
-    line: ShapedLine,
-    bounds: Bounds<Pixels>,
-    scroll: Pixels,
 }
 
 pub struct TextField {
@@ -67,13 +63,28 @@ impl TextField {
         }
     }
 
+    pub fn multiline(placeholder: &'static str, cx: &mut Context<Self>) -> Self {
+        Self {
+            text: Text::multiline(),
+            focus_handle: cx.focus_handle(),
+            ..Self::new(placeholder, cx)
+        }
+    }
+
+    pub fn set_placeholder(&mut self, placeholder: String, cx: &mut Context<Self>) {
+        if placeholder != self.placeholder {
+            self.placeholder = placeholder.into();
+            cx.notify();
+        }
+    }
+
     pub fn content(&self) -> &str {
         self.text.content()
     }
 
     pub fn set_content(&mut self, content: &str, cx: &mut Context<Self>) {
         if content != self.content() {
-            self.text = Text::new(content);
+            self.text.reset(content);
             cx.notify();
         }
     }
@@ -120,32 +131,13 @@ impl TextField {
         }
     }
 
-    fn press(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&self.focus_handle, cx);
-        if event.click_count > 1 {
-            return self.select_all(&SelectAll, window, cx);
+    fn submit(&mut self, _: &Submit, _: &mut Window, cx: &mut Context<Self>) {
+        if self.text.is_multiline() {
+            self.text.replace(None, "\n");
+            self.change(cx);
+        } else {
+            cx.emit(Event::Submitted);
         }
-        self.is_selecting = true;
-        self.text
-            .move_to(self.offset_at(event.position), event.modifiers.shift);
-        cx.notify();
-    }
-
-    fn drag(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
-        self.is_selecting &= event.pressed_button == Some(MouseButton::Left);
-        if self.is_selecting {
-            self.text.move_to(self.offset_at(event.position), true);
-            cx.notify();
-        }
-    }
-
-    fn offset_at(&self, position: Point<Pixels>) -> usize {
-        let layout = self.layout.as_ref();
-        layout.map_or(0, |layout| {
-            let x = position.x - layout.bounds.left() + layout.scroll;
-            let offset = layout.line.closest_index_for_x(x);
-            offset.min(self.content().len())
-        })
     }
 }
 
@@ -156,8 +148,13 @@ impl Render for TextField {
         } else {
             theme::border()
         };
+        let name = if self.text.is_multiline() {
+            "commit-message"
+        } else {
+            "text-field"
+        };
         div()
-            .debug_selector(|| "text-field".into())
+            .debug_selector(|| name.into())
             .key_context(TEXT_FIELD_CONTEXT)
             .track_focus(&self.focus_handle)
             .on_action(cx.listener(Self::go))
@@ -166,18 +163,21 @@ impl Render for TextField {
             .on_action(cx.listener(Self::copy))
             .on_action(cx.listener(Self::cut))
             .on_action(cx.listener(Self::paste))
-            .on_action(cx.listener(|_, _: &Submit, _, cx| cx.emit(Event::Submitted)))
+            .on_action(cx.listener(Self::submit))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::press))
             .on_mouse_move(cx.listener(Self::drag))
             .w_full()
             .px(px(10.))
             .py(px(7.))
             .rounded(px(8.))
+            .when(self.text.is_multiline(), |field| {
+                field.py(px(2.)).rounded(px(7.)).line_height(px(20.))
+            })
             .border_1()
             .border_color(border)
             .bg(theme::background())
             .cursor_text()
-            .child(TextLine { field: cx.entity() })
+            .child(TextArea { field: cx.entity() })
     }
 }
 

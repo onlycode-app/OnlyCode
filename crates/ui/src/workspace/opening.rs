@@ -6,10 +6,11 @@ use project::{Project, SavedProject};
 use super::Workspace;
 use crate::{
     menu::{NewProject, OpenFolder},
-    open_files::OpenFiles,
+    open_tabs::OpenTabs,
     project_sheet::{Event, ProjectSheet},
     projects,
     review::Review,
+    source_control::SourceControl,
 };
 
 const LEAVE: Duration = Duration::from_millis(250);
@@ -116,10 +117,11 @@ impl Workspace {
 
     fn show_project(&mut self, project: Project, cx: &mut Context<Self>) {
         self.project = Some(project);
-        self.open_files = OpenFiles::default();
-        self.open_diff = None;
+        self.tabs = OpenTabs::default();
         self.places.clear();
         self.reverts.clear();
+        self.source_control = SourceControl::new(cx);
+        self.picker = None;
         self.notice = None;
         self.review
             .update(cx, |review, _| *review = Review::default());

@@ -1,6 +1,7 @@
 mod actions;
 mod changes;
 mod chats;
+mod commands;
 mod diffs;
 mod editing;
 mod entries;
@@ -11,6 +12,7 @@ mod opening;
 mod panels;
 mod reverts;
 mod reviews;
+mod source_control;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -28,30 +30,34 @@ use names::FullName;
 pub use names::Part;
 use notices::Notice;
 use panels::Panels;
-use project::{Project, Revert};
+use project::Project;
+use reverts::Undo;
 
 use crate::{
     chat_sidebar,
-    diff_view::{DiffView, Folding, Start},
+    diff_view::{Folding, Start},
     island, main_area,
     menu_bar::MenuBar,
-    open_files::OpenFiles,
+    open_tabs::OpenTabs,
+    picker::Picker,
     project_sheet::ProjectSheet,
     reveal::Reveal,
     review::Review,
     sidebar::{self, ResizeSidebar},
+    source_control::SourceControl,
     theme,
 };
 
 pub struct Workspace {
     pub project: Option<Project>,
-    pub open_files: OpenFiles,
-    pub open_diff: Option<Entity<DiffView>>,
+    pub tabs: OpenTabs,
     pub review: Entity<Review>,
     pub panels: Panels,
     pub changes_scroll: UniformListScrollHandle,
     places: HashMap<PathBuf, (Start, Folding)>,
-    reverts: Vec<Revert>,
+    reverts: Vec<Undo>,
+    pub source_control: SourceControl,
+    picker: Option<(PathBuf, Entity<Picker>)>,
     notice: Option<Notice>,
     pub selected_chat: Option<OpenChat>,
     saved_project: Option<String>,
@@ -72,13 +78,14 @@ impl Workspace {
     pub fn new(folder: Option<PathBuf>, cx: &mut Context<Self>) -> Self {
         let mut workspace = Self {
             project: None,
-            open_files: OpenFiles::default(),
-            open_diff: None,
+            tabs: OpenTabs::default(),
             review: cx.new(|_| Review::default()),
             panels: Panels::default(),
             changes_scroll: UniformListScrollHandle::new(),
             places: HashMap::new(),
             reverts: Vec::new(),
+            source_control: SourceControl::new(cx),
+            picker: None,
             notice: None,
             selected_chat: None,
             saved_project: None,
@@ -128,7 +135,7 @@ impl Focusable for Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if let Some(view) = self.open_files.active_mut() {
+        if let Some(view) = self.tabs.active_file_mut() {
             view.arrange(cx);
         }
         let sidebar_width = self.limit_sidebar(self.sidebar_width, window);
@@ -147,10 +154,10 @@ impl Render for Workspace {
             .child(main_area::render(self, cx))
             .children(sidebar.flatten());
         let leaving_sheet = self.leaving_sheet.as_ref().map(|(sheet, _)| sheet.clone());
-        let root = if self.project_sheet.is_some() {
+        let root = if self.project_sheet.is_some() || self.picker.is_some() {
             div()
         } else {
-            self.handle_actions(div(), cx)
+            self.handle_actions(div(), window, cx)
         };
         root.relative()
             .size_full()
@@ -163,6 +170,7 @@ impl Render for Workspace {
             .text_sm()
             .children(self.menu_bar.clone())
             .child(panels)
+            .children(self.picker.as_ref().map(|(_, picker)| picker.clone()))
             .children(leaving_sheet)
             .children(self.project_sheet.clone())
     }

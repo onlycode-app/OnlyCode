@@ -8,6 +8,7 @@ actions!(
     [
         CloseSearch,
         CloseTab,
+        CommitChanges,
         Copy,
         Find,
         FindNext,
@@ -86,6 +87,7 @@ fn review_menu(cx: &App) -> Menu {
     Menu::new("Review").items([
         MenuItem::action("Mark as Reviewed", ToggleReviewed),
         MenuItem::action("Revert Change", RevertChange),
+        MenuItem::action("Commit", CommitChanges),
         MenuItem::separator(),
         MenuItem::action("Next Change", NextChange),
         MenuItem::action("Previous Change", PreviousChange),

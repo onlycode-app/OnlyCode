@@ -9,7 +9,7 @@ fn open_mixed_changes(cx: &mut TestAppContext) -> (TempDir, VisualTestContext) {
     write("gone/b.md", "b\n");
     commit(&folder);
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
-    window.simulate_resize(size(px(1400.), px(600.)));
+    window.simulate_resize(size(px(1400.), px(900.)));
     assert!(is_shown("entry-0", &mut window) && is_shown("no-changes", &mut window));
 
     write("a.md", &format!("x\n{same}y\n"));

@@ -7,7 +7,7 @@ use crate::{
     code::{self, Metrics},
     diff_view::{
         rows::{Row, wrapping::Piece},
-        selection::TextPoint,
+        selection::{TextPoint, covers_line_end},
     },
     theme,
 };
@@ -54,6 +54,7 @@ impl FileView {
         let spans = self.highlights.get(line).map_or(&[][..], Vec::as_slice);
         let spans = code::clip(spans, &piece.range);
         let text = &self.lines[line][piece.range.clone()];
+        let is_selected_empty = self.lines[line].is_empty() && covers_line_end(selected, line);
         let selected = selected_in(selected, line, &piece.range);
         let selected = selected.map(|range| (range, theme::selection()));
         let number = (start == 0).then(|| (line + 1).to_string());
@@ -84,6 +85,7 @@ impl FileView {
                         None => code::render(text, &spans),
                     }),
             )
+            .children(is_selected_empty.then(|| code::render_selected_empty_line(line, advance)))
     }
 }
 

@@ -1,25 +1,30 @@
-use std::path::Path;
+use std::path::PathBuf;
 
-use gpui::{ClickEvent, Context, Div, Pixels, Stateful, div, prelude::*, px};
+use gpui::{App, ClickEvent, Context, Div, Pixels, Stateful, div, prelude::*, px};
 
 use crate::{
-    file_header::WINDOW_BUTTONS_WIDTH, file_view::FileView, icon, tab_folder, theme,
-    workspace::Workspace,
+    file_icon, icon, open_tabs::Tab, tab_actions, tab_folder, theme, workspace::Workspace,
 };
 
+const WINDOW_BUTTONS_WIDTH: Pixels = px(84.);
 const MAX_NAME_WIDTH: Pixels = px(200.);
 const UNSAVED_SIZE: Pixels = px(8.);
 const CLOSE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/x.svg");
 
 pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
-    let files = &workspace.open_files;
-    let shows_file = workspace.open_diff.is_none();
-    let views = files.views();
-    let tabs = views.iter().enumerate().map(|(index, view)| {
-        let is_active = shows_file && index == files.active_index();
-        render_tab(index, is_active, cx)
-            .child(render_name(&view.file.path, views))
-            .children((!view.file.is_saved()).then(|| render_unsaved(index)))
+    let open = &workspace.tabs;
+    let paths: Vec<_> = open.all().iter().map(|tab| tab.path(cx)).collect();
+    let folders: Vec<_> = paths
+        .iter()
+        .map(|path| tab_folder::find(path, paths.iter().copied()))
+        .collect();
+    let tabs = open.all().iter().zip(folders).enumerate();
+    let tabs = tabs.map(|(index, (tab, folder))| {
+        let is_unsaved = tab.file().is_some_and(|view| !view.file.is_saved());
+        render_tab(index, index == open.active_index(), cx)
+            .child(file_icon::render_file(tab.path(cx), cx))
+            .child(render_name(index, tab, folder, cx))
+            .children(is_unsaved.then(|| render_unsaved(index)))
             .child(render_close(index, cx))
     });
     let tabs = div()
@@ -31,7 +36,7 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
         .gap_1()
         .p_2()
         .overflow_x_scroll()
-        .track_scroll(&files.scroll)
+        .track_scroll(&open.scroll)
         .children(tabs);
     div()
         .flex_none()
@@ -39,9 +44,8 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
         .when(workspace.is_under_window_buttons(), |bar| {
             bar.pl(WINDOW_BUTTONS_WIDTH)
         })
-        .border_b_1()
-        .border_color(theme::border())
         .child(tabs)
+        .children(tab_actions::render(workspace, cx))
 }
 
 fn render_tab(index: usize, is_active: bool, cx: &mut Context<Workspace>) -> Stateful<Div> {
@@ -65,7 +69,12 @@ fn render_tab(index: usize, is_active: bool, cx: &mut Context<Workspace>) -> Sta
         .when(is_active, |tab| {
             tab.bg(theme::hover()).text_color(theme::text())
         })
-        .on_click(cx.listener(move |this, _, _, cx| this.activate_tab(index, cx)))
+        .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+            this.activate_tab(index, cx);
+            if event.click_count() > 1 {
+                this.keep_active_tab(cx);
+            }
+        }))
         .on_aux_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
             if event.is_middle_click() {
                 this.close_tab(index, cx);
@@ -73,16 +82,35 @@ fn render_tab(index: usize, is_active: bool, cx: &mut Context<Workspace>) -> Sta
         }))
 }
 
-fn render_name(path: &Path, views: &[FileView]) -> Div {
-    let open = views.iter().map(|view| view.file.path.as_path());
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let folder = tab_folder::find(path, open).map(|folder| folder.display().to_string());
+fn render_name(index: usize, tab: &Tab, folder: Option<PathBuf>, cx: &App) -> Div {
+    let name = tab.path(cx).file_name().unwrap_or_default();
+    let name = name.to_string_lossy().into_owned();
+    let folder = folder.map(|folder| folder.display().to_string());
     div()
         .flex()
         .gap_2()
-        .max_w(MAX_NAME_WIDTH)
-        .child(div().min_w_0().truncate().child(name.into_owned()))
-        .children(folder.map(render_folder))
+        .child(
+            div()
+                .flex()
+                .gap_2()
+                .max_w(MAX_NAME_WIDTH)
+                .when(tab.is_preview(), |label| {
+                    label
+                        .italic()
+                        .debug_selector(|| format!("preview-tab-{index}"))
+                })
+                .child(div().min_w_0().truncate().child(name))
+                .children(folder.map(render_folder)),
+        )
+        .children(tab.diff().map(|_| render_diff_mark(index)))
+}
+
+fn render_diff_mark(index: usize) -> Div {
+    div()
+        .debug_selector(|| format!("diff-tab-{index}"))
+        .flex_none()
+        .text_color(theme::line_number())
+        .child("(Working Tree)")
 }
 
 fn render_folder(folder: String) -> Div {

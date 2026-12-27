@@ -1,10 +1,13 @@
+mod branches;
+mod commands;
 mod diffs;
 mod projects;
 mod reverts;
 mod reviews;
+mod staging;
 
 use super::*;
-use std::{fs, process::Command};
+use std::{fs, process};
 use tempfile::TempDir;
 
 fn sample_folder() -> TempDir {
@@ -28,7 +31,7 @@ fn git(folder: &TempDir, arguments: &[&str]) {
 }
 
 fn try_git(folder: &TempDir, arguments: &[&str]) -> bool {
-    let mut command = Command::new("git");
+    let mut command = process::Command::new("git");
     command.arg("-C").arg(folder.path());
     for setting in ["user.name=a", "user.email=a", "commit.gpgsign=false"] {
         command.args(["-c", setting]);

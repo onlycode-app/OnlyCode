@@ -1,9 +1,9 @@
 use gpui::{Context, Div, div, prelude::*};
 
 use crate::{
-    file_header,
     island::{self, MARGIN},
     menu::OpenFolder,
+    open_tabs::Tab,
     tab_bar, theme,
     workspace::Workspace,
 };
@@ -11,16 +11,12 @@ use crate::{
 pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
     let content = if workspace.project.is_none() {
         render_open_folder(cx)
-    } else if let Some(diff) = &workspace.open_diff {
-        let header = file_header::render_diff(diff, workspace, cx);
-        render_open_item(header).child(diff.clone())
-    } else if let Some(view) = workspace.open_files.active() {
-        let header = file_header::render_file(view, workspace, cx);
-        render_open_item(header).child(view.render(cx))
+    } else if let Some(tab) = workspace.tabs.active() {
+        render_tab_content(tab, cx)
     } else {
         div().flex_1()
     };
-    let has_tabs = !workspace.open_files.views().is_empty();
+    let has_tabs = !workspace.tabs.all().is_empty();
     let tabs = has_tabs.then(|| tab_bar::render(workspace, cx));
     island::render()
         .debug_selector(|| "main-area".into())
@@ -33,14 +29,19 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
         .children(workspace.error.clone().map(render_error))
 }
 
-fn render_open_item(header: Div) -> Div {
+fn render_tab_content(tab: &Tab, cx: &mut Context<Workspace>) -> Div {
+    let content = match tab {
+        Tab::File(view) => view.render(cx).into_any_element(),
+        Tab::Diff { view, .. } => view.clone().into_any_element(),
+    };
     div()
         .debug_selector(|| "file-view".into())
         .flex_1()
         .min_h_0()
         .flex()
         .flex_col()
-        .child(header)
+        .pt_2()
+        .child(content)
 }
 
 fn render_error(error: String) -> Div {

@@ -2,9 +2,10 @@ use gpui::{ClickEvent, Context, Div, Empty, FontWeight, Pixels, div, prelude::*,
 use project::Project;
 
 use crate::{
-    change_list, entry_list,
+    entry_list,
     island::{self, MARGIN},
     reveal::Frame,
+    source_control,
     workspace::Workspace,
 };
 
@@ -72,11 +73,8 @@ fn render_explorer(
 }
 
 fn render_changes(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
-    let count = workspace.review.read(cx).files.len();
-    let header = render_header("Changes".into()).children((count > 0).then(|| count.to_string()));
     render_panel("changes", 1. - workspace.panels.explorer_share)
-        .child(header)
-        .child(change_list::render(workspace, cx))
+        .child(source_control::render(workspace, cx))
 }
 
 fn render_panel(name: &'static str, share: f32) -> Div {
@@ -90,6 +88,17 @@ fn render_panel(name: &'static str, share: f32) -> Div {
 }
 
 fn render_header(title: String) -> Div {
+    render_header_line().child(render_title(title).flex_1().min_w_0().truncate())
+}
+
+pub fn render_title(title: String) -> Div {
+    div()
+        .debug_selector(|| format!("title-{title}"))
+        .font_weight(FontWeight::BOLD)
+        .child(title.clone())
+}
+
+pub fn render_header_line() -> Div {
     div()
         .flex_none()
         .flex()
@@ -97,14 +106,6 @@ fn render_header(title: String) -> Div {
         .px(PADDING)
         .pt(px(10.))
         .pb(px(6.))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_weight(FontWeight::BOLD)
-                .child(title),
-        )
 }
 
 fn render_split_handle() -> impl IntoElement {

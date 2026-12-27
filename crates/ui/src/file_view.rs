@@ -72,7 +72,7 @@ impl FileView {
             "lines",
             self.rows.len(),
             cx.processor(move |workspace, range: Range<usize>, window, cx| {
-                let view = workspace.open_files.active();
+                let view = workspace.tabs.active_file();
                 view.map_or_else(Vec::new, |view| {
                     view.render_visible(range, metrics, window, cx)
                 })
@@ -114,7 +114,7 @@ fn highlight(file: &File, cx: &mut Context<Workspace>) -> Task<()> {
         lines,
         cx,
         move |workspace: &mut Workspace, batch| {
-            if let Some(view) = workspace.open_files.find_mut(&path) {
+            if let Some(view) = workspace.tabs.find_file_mut(&path) {
                 highlighting::replace(&mut view.highlights, &mut view.highlighted, batch);
             }
         },

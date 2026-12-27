@@ -1,8 +1,8 @@
 use std::{ops::Range, sync::Arc};
 
 use gpui::{
-    App, HighlightStyle, LineLayout, Pixels, Rgba, StyledText, TextRun, Window, combine_highlights,
-    font, px,
+    App, Div, HighlightStyle, LineLayout, Pixels, Rgba, StyledText, TextRun, Window,
+    combine_highlights, div, font, prelude::*, px,
 };
 use highlight::{Span, Token};
 
@@ -70,6 +70,15 @@ pub fn render_change(line: &str, spans: &[Span], backgrounds: &[Background]) -> 
     });
     let highlights = combine_highlights(color(spans, theme::token_on_change), backgrounds);
     StyledText::new(line.to_owned()).with_highlights(highlights)
+}
+
+pub fn render_selected_empty_line(line: usize, advance: Pixels) -> Div {
+    div()
+        .debug_selector(|| format!("selected-empty-line-{line}"))
+        .flex_none()
+        .w(advance)
+        .h_full()
+        .bg(theme::selection())
 }
 
 pub fn clip<T: Clone>(parts: &[(Range<usize>, T)], range: &Range<usize>) -> Vec<(Range<usize>, T)> {

@@ -1,4 +1,5 @@
 mod acting;
+mod branches;
 mod chats;
 mod diffs;
 mod editing;
@@ -9,6 +10,7 @@ mod painting;
 mod projects;
 mod reading;
 mod reviews;
+mod source_control;
 mod support;
 
 use std::{fs, process::Command, time::Duration};

@@ -79,10 +79,17 @@ impl DiffView {
                 let pane = content.pane(side);
                 let is_reviewed = pane.is_reviewed(*line, reviewed);
                 let backgrounds = self.backgrounds(pane, *line, is_reviewed);
-                let indent = Metrics::read(cx).advance(cx) * piece.indent as f32;
+                let advance = Metrics::read(cx).advance(cx);
+                let indent = advance * piece.indent as f32;
+                let selection = self.selection.as_ref();
+                let is_selected_empty = pane.lines[*line].is_empty()
+                    && selection.is_some_and(|it| it.covers_line_end(side, *line));
                 render_piece(pane, *line, piece, backgrounds)
                     .h(height)
                     .pl(TEXT_LEFT + indent)
+                    .children(
+                        is_selected_empty.then(|| code::render_selected_empty_line(*line, advance)),
+                    )
                     .when(is_reviewed, |line| line.opacity(REVIEWED_OPACITY))
                     .into_any_element()
             }

@@ -1,27 +1,38 @@
 mod changed_file;
 mod changes;
+mod command;
 mod committed;
 mod diff;
 mod directory;
+mod discard;
 mod draft;
 mod file;
 mod git;
 mod library;
+mod reference;
+mod repository;
 mod revert;
+mod staging;
 
 use std::{
+    collections::HashSet,
     io,
     path::{Path, PathBuf},
 };
 
 pub use changed_file::ChangedFile;
 pub use changes::Changes;
+pub use command::{Command, last_message};
 pub use diff::{ChangeKind, FileDiff, HiddenDifference, Hunk, HunkSide, Version, Whitespace};
 pub use directory::Entry;
+pub use discard::Discard;
 pub use draft::Draft;
 pub use file::File;
 pub use library::{Chat, Library, SavedProject};
+pub use reference::{Branch, Stash};
+pub use repository::{Change, Operation, Repository, Status};
 pub use revert::Revert;
+pub use staging::{stage_change, unstage_change};
 
 pub struct Project {
     name: String,
@@ -76,6 +87,20 @@ impl Project {
         let depth = self.entries[index].depth;
         let following = self.entries[index + 1..].iter();
         following.take_while(|entry| entry.depth > depth).count()
+    }
+
+    pub fn refresh(&mut self) -> io::Result<()> {
+        let last = std::mem::replace(&mut self.entries, directory::read_all(&self.folders)?);
+        let expanded = last.into_iter().filter(|entry| entry.is_expanded);
+        let expanded: HashSet<_> = expanded.map(|entry| entry.path).collect();
+        let mut index = 0;
+        while let Some(entry) = self.entries.get(index) {
+            if entry.is_expanded != expanded.contains(&entry.path) {
+                self.toggle_directory(index)?;
+            }
+            index += 1;
+        }
+        Ok(())
     }
 
     pub fn toggle_directory(&mut self, index: usize) -> io::Result<()> {

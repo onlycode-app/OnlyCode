@@ -19,6 +19,8 @@ enum Item {
     CopyLocation,
     OpenFile,
     ToggleReviewed,
+    Stage,
+    Unstage,
     Revert,
 }
 
@@ -29,6 +31,8 @@ impl Item {
             Self::CopyLocation => "Copy Path and Line",
             Self::OpenFile => "Open File",
             Self::ToggleReviewed => "Mark as Reviewed or Unread",
+            Self::Stage => "Stage Change",
+            Self::Unstage => "Unstage Change",
             Self::Revert => "Revert Change",
         }
     }
@@ -106,6 +110,8 @@ impl DiffView {
             (Item::CopyLocation, true),
             (Item::OpenFile, self.has_file()),
             (Item::ToggleReviewed, is_on_change),
+            (Item::Stage, is_on_change),
+            (Item::Unstage, is_on_change),
             (Item::Revert, is_on_change && can_revert),
         ]
         .into_iter()
@@ -129,7 +135,9 @@ impl DiffView {
                 self.toggle(change, cx);
             }
             (Item::Revert, Some(change)) => self.revert(change, cx),
-            (Item::ToggleReviewed | Item::Revert, None) => {}
+            (Item::Stage, Some(change)) => self.stage(change, Event::Stage, cx),
+            (Item::Unstage, Some(change)) => self.stage(change, Event::Unstage, cx),
+            (_, None) => {}
         }
     }
 }

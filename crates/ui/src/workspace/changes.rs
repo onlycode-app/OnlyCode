@@ -38,9 +38,13 @@ impl Workspace {
         })
     }
 
-    fn show_changes(&self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {
+    fn show_changes(&mut self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {
         if !self.shows(changes.folders()) {
             return Task::ready(());
+        }
+        if self.source_control.shows_other(&changes.repositories) {
+            self.source_control.show(changes.repositories.clone(), cx);
+            cx.notify();
         }
         self.refresh_review(changes, cx)
     }

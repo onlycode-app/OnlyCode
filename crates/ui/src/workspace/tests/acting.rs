@@ -7,15 +7,17 @@ fn clipboard(cx: &mut VisualTestContext) -> Option<String> {
 
 #[gpui::test]
 fn selects_and_copies_code(cx: &mut TestAppContext) {
-    let (folder, mut window) = open_changes(&[("a.md", "a\n", "\tone two\nthree\n")], 1400., cx);
+    let (folder, mut window) =
+        open_changes(&[("a.md", "a\n", "\tone two\nthree\n\n\n")], 1400., cx);
     let cx = &mut window;
     let line = |line, cx: &mut VisualTestContext| cx.debug_bounds(line).unwrap();
     let (first, second) = (line("new-line-0", cx), line("new-line-1", cx));
     let none = Modifiers::default();
     let start = point(first.left() + px(21.), first.center().y);
     cx.simulate_mouse_down(start, MouseButton::Left, none);
-    cx.simulate_mouse_move(second.bottom_right(), MouseButton::Left, none);
-    cx.simulate_mouse_up(second.bottom_right(), MouseButton::Left, none);
+    let end = second.bottom_right() - point(px(1.), px(1.));
+    cx.simulate_mouse_move(end, MouseButton::Left, none);
+    cx.simulate_mouse_up(end, MouseButton::Left, none);
     keys("secondary-c", cx);
     assert_eq!(clipboard(cx).as_deref(), Some("\tone two\nthree"));
 
@@ -27,6 +29,15 @@ fn selects_and_copies_code(cx: &mut TestAppContext) {
     });
     keys("secondary-c", cx);
     assert_eq!(clipboard(cx).as_deref(), Some("three"));
+
+    let last = line("new-line-3", cx).center();
+    cx.simulate_mouse_down(second.center(), MouseButton::Left, none);
+    cx.simulate_mouse_move(last, MouseButton::Left, none);
+    cx.simulate_mouse_up(last, MouseButton::Left, none);
+    draw(cx);
+    let selected = line("selected-empty-line-2", cx);
+    assert!(selected.size.width > px(0.) && selected.size.height == px(20.));
+    assert!(!is_shown("selected-empty-line-3", cx));
 
     let right_click = |cx: &mut VisualTestContext| {
         cx.simulate_mouse_down(second.center(), MouseButton::Right, none);

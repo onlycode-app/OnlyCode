@@ -1,6 +1,4 @@
-use std::path::Path;
-
-use gpui::{Context, Div, Entity, FontWeight, div, prelude::*, px};
+use gpui::{Context, Div, Entity, div, prelude::*};
 use project::Whitespace;
 
 use crate::{
@@ -10,6 +8,7 @@ use crate::{
     file_view::FileView,
     icon,
     menu::{NextChange, OpenFile, PreviousChange, ShowChanges, ToggleFolds, ToggleWhitespace},
+    open_tabs::Tab,
     settings::{self, Settings},
     theme,
     workspace::Workspace,
@@ -17,32 +16,41 @@ use crate::{
 
 const UP: f32 = -1.;
 const DOWN: f32 = 1.;
-pub const WINDOW_BUTTONS_WIDTH: gpui::Pixels = px(84.);
 const FILE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/file.svg");
 const COMPARE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/git-compare.svg");
 const FOLD: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/fold.svg");
 const SPACE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/space.svg");
 
-pub fn render_file(view: &FileView, workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
-    let path = view.file.path.clone();
-    let has_changes = workspace.review.read(cx).has_changes(&path);
-    render(&view.file.path, workspace).children(has_changes.then(|| {
-        button::render("open-changes", "Open Changes", &ShowChanges)
-            .on_click(cx.listener(move |this, _, _, cx| this.open_diff_at_last_place(&path, cx)))
-            .child(icon::render("open-changes", COMPARE))
-    }))
+pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Option<Div> {
+    match workspace.tabs.active()? {
+        Tab::File(view) => render_file_actions(view, workspace, cx),
+        Tab::Diff { view, .. } => Some(render_diff_actions(view, cx)),
+    }
 }
 
-pub fn render_diff(
-    diff: &Entity<DiffView>,
+fn render_file_actions(
+    view: &FileView,
     workspace: &Workspace,
     cx: &mut Context<Workspace>,
-) -> Div {
+) -> Option<Div> {
+    let path = view.file.path.clone();
+    let has_changes = workspace.review.read(cx).has_changes(&path);
+    has_changes.then(|| {
+        render_group().child(
+            button::render("open-changes", "Open Changes", &ShowChanges)
+                .on_click(
+                    cx.listener(move |this, _, _, cx| this.open_diff_at_last_place(&path, cx)),
+                )
+                .child(icon::render("open-changes", COMPARE)),
+        )
+    })
+}
+
+fn render_diff_actions(diff: &Entity<DiffView>, cx: &mut Context<Workspace>) -> Div {
     let view = diff.read(cx);
-    let path = view.path.clone();
     let progress = view.progress(cx);
     let can_open = view.has_file();
-    render(&path, workspace)
+    render_group()
         .children(progress.map(|progress| render_changes(progress, cx)))
         .child(render_options(cx))
         .children(can_open.then(|| {
@@ -52,30 +60,8 @@ pub fn render_diff(
         }))
 }
 
-fn render(path: &Path, workspace: &Workspace) -> Div {
-    let project = workspace.project.as_ref();
-    let relative = project.and_then(|project| project.relative(path));
-    let has_tabs = !workspace.open_files.views().is_empty();
-    let is_under_buttons = !has_tabs && workspace.is_under_window_buttons();
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap_2()
-        .px_5()
-        .when(is_under_buttons, |header| header.pl(WINDOW_BUTTONS_WIDTH))
-        .pt(px(10.))
-        .pb_2()
-        .child(
-            div()
-                .debug_selector(|| "file-path".into())
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .py_1()
-                .font_weight(FontWeight::BOLD)
-                .child(relative.unwrap_or(path).display().to_string()),
-        )
+fn render_group() -> Div {
+    div().flex_none().flex().items_center().gap_2().px_2()
 }
 
 fn render_changes((reviewed, count): (usize, usize), cx: &mut Context<Workspace>) -> Div {
