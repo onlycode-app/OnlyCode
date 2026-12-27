@@ -1,4 +1,5 @@
 mod manifest;
+mod packs;
 mod rules;
 mod style;
 
@@ -9,17 +10,11 @@ use std::{
 };
 
 use manifest::Manifest;
-use rust_embed::RustEmbed;
+use packs::read;
 pub use style::Color;
 use style::{Style, StyleRules};
 
 const MANIFEST: &str = "pack.json";
-
-#[derive(RustEmbed)]
-#[folder = "../../assets/icons/files"]
-#[include = "*/pack.json"]
-#[include = "*/svg/*.svg"]
-struct Packs;
 
 pub struct Icon<'a> {
     pub name: &'a str,
@@ -33,18 +28,18 @@ pub struct IconPack {
     default_folder: Option<Style>,
     files: StyleRules,
     folders: StyleRules,
-    svgs: HashMap<String, Vec<u8>>,
+    svgs: HashMap<String, &'static [u8]>,
 }
 
 impl IconPack {
     pub fn available() -> Vec<String> {
-        Packs::iter()
+        packs::paths()
             .filter_map(|path| Some(path.strip_suffix(MANIFEST)?.strip_suffix('/')?.to_owned()))
             .collect()
     }
 
     pub fn load(name: &str) -> io::Result<Self> {
-        let manifest = Manifest::parse(&read(&format!("{name}/{MANIFEST}"))?)?;
+        let manifest = Manifest::parse(read(&format!("{name}/{MANIFEST}"))?)?;
         let default = Style::new(&manifest.default, &manifest)?;
         let default_folder = manifest.default_folder.as_ref();
         let default_folder = default_folder.map(|rule| Style::new(rule, &manifest));
@@ -81,7 +76,7 @@ impl IconPack {
     fn icon<'a>(&'a self, name: &'a str, color: Color) -> Icon<'a> {
         Icon {
             name,
-            svg: &self.svgs[name],
+            svg: self.svgs[name],
             color,
         }
     }
@@ -90,20 +85,13 @@ impl IconPack {
 fn load_svgs<'a>(
     pack: &str,
     styles: impl Iterator<Item = &'a Style>,
-) -> io::Result<HashMap<String, Vec<u8>>> {
+) -> io::Result<HashMap<String, &'static [u8]>> {
     let icons: HashSet<&String> = styles.flat_map(Style::icons).collect();
     let svgs = icons.into_iter().map(|icon| {
         let svg = read(&format!("{pack}/svg/{icon}.svg"))?;
         Ok((icon.clone(), svg))
     });
     svgs.collect()
-}
-
-fn read(path: &str) -> io::Result<Vec<u8>> {
-    let missing = || io::Error::new(io::ErrorKind::NotFound, format!("Missing icon file {path}"));
-    Packs::get(path)
-        .map(|file| file.data.into_owned())
-        .ok_or_else(missing)
 }
 
 #[cfg(test)]
