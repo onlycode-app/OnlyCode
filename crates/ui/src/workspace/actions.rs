@@ -5,7 +5,7 @@ use crate::{
     diff_view::DiffView,
     keymap::{DIFF_CONTEXT, SEARCH_CONTEXT},
     menu::*,
-    pane::Pane,
+    panes::layout::Role,
     settings::{self, Settings},
 };
 
@@ -45,29 +45,20 @@ impl Workspace {
 
     fn handle_panel_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         root.on_action(cx.listener(|this, _: &HideFullName, window, cx| {
-            if cx.stop_active_drag(window) {
-                return;
-            }
             this.stop_typing(window, cx);
             this.dismiss(cx);
         }))
-        .on_action(cx.listener(|this, _: &ToggleChat, window, cx| {
-            this.toggle_pane(Pane::Chats, window, cx);
+        .on_action(cx.listener(|this, action: &TogglePane, window, cx| {
+            this.toggle_pane(action.0, window, cx);
         }))
         .on_action(cx.listener(|this, _: &ToggleSidebar, window, cx| {
-            this.toggle_side(this.panes.sidebar_side(), window, cx);
+            this.toggle_column(Role::Sidebar, window, cx);
         }))
         .on_action(cx.listener(|this, _: &ToggleSecondarySidebar, window, cx| {
-            this.toggle_side(this.panes.sidebar_side().other(), window, cx);
+            this.toggle_column(Role::Stack, window, cx);
         }))
         .on_action(cx.listener(|this, _: &UndoRevert, _, cx| this.undo_revert(cx)))
         .on_action(cx.listener(|this, _: &CommitChanges, _, cx| this.commit_selected(cx)))
-        .on_action(cx.listener(|this, _: &ToggleFiles, window, cx| {
-            this.toggle_pane(Pane::Files, window, cx);
-        }))
-        .on_action(cx.listener(|this, _: &ToggleGit, window, cx| {
-            this.toggle_pane(Pane::Git, window, cx);
-        }))
     }
 
     fn handle_setting_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {

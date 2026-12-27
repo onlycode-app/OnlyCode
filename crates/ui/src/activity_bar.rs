@@ -1,113 +1,104 @@
-pub mod lifted;
-pub mod order;
+mod lifted;
 mod settings_menu;
 
 use gpui::{
-    AnimationExt, ClickEvent, Context, Div, Pixels, Point, Rgba, SpringAnimation, Stateful, Window,
-    div, prelude::*, px,
+    Bounds, ClickEvent, Context, Div, Pixels, Rgba, Stateful, div, point, prelude::*, px, size,
 };
 
-use lifted::{DraggedSidebar, LiftedBar, LiftedIcon};
+use lifted::{LiftedBar, LiftedIcon};
 
 use crate::{
-    dragging::DraggedPane,
+    dragging::{Dragged, place},
     icon,
     island::{CORNER_RADIUS, MARGIN},
-    motion::GENTLE,
+    menu::TogglePane,
     pane::Pane,
-    panes::Side,
+    panes::{
+        layout::{Role, Side},
+        solve::{Item, Placed, find},
+    },
     theme, tooltip, window_drag,
     workspace::Workspace,
 };
 
 pub const WIDTH: Pixels = px(44.);
-const BUTTON_SIZE: Pixels = px(32.);
-const GAP: Pixels = px(4.);
+pub const BUTTON_SIZE: Pixels = px(32.);
+pub const GAP: Pixels = px(4.);
+const LINE_HEIGHT: Pixels = px(2.);
 const ICON_SIZE: Pixels = px(20.);
 const GEAR: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/settings.svg");
 
 pub fn render(
     workspace: &Workspace,
-    window: &Window,
+    placed: &[Placed],
+    bar: &Placed,
     cx: &mut Context<Workspace>,
 ) -> impl IntoElement + use<> {
-    let side = workspace.panes.sidebar_side();
-    let is_alone = workspace.panes.presence(side) == 0.;
-    let panes: Vec<_> = workspace.panes.on(side).collect();
-    let buttons = panes
-        .into_iter()
-        .map(|pane| render_pane_button(pane, workspace, cx));
+    let layout = workspace.panes.layout();
+    let column = layout.column(Role::Sidebar);
+    let panes: Vec<_> = column.slots.iter().map(|it| it.pane).collect();
+    let is_visible = |pane: &Pane| find(placed, Item::Pane(*pane)).is_some_and(Placed::is_visible);
+    let is_alone = !panes.iter().any(is_visible);
+    let top = top(bar.bounds);
+    let height = bar.bounds.size.height;
+    let icons = panes.iter().filter_map(|pane| {
+        let icon = find(placed, Item::Icon(*pane))?;
+        Some((*pane, icon.bounds.origin - bar.bounds.origin))
+    });
+    let icons: Vec<_> = icons.collect();
+    let buttons = icons.iter().map(|(pane, at)| {
+        let button = render_pane_button(*pane, workspace, cx);
+        button.absolute().left(at.x).top(at.y)
+    });
     let buttons: Vec<_> = buttons.collect();
-    let menu = workspace
-        .settings_menu
-        .map(|at| settings_menu::render(at, cx));
-    let height = workspace.column_height(window);
-    let lifted: Vec<_> = workspace.panes.on(side).collect();
-    let from = workspace.settling.from;
-    let start = if from == Point::default() { 0. } else { 1. };
-    let bar = div()
+    let menu = workspace.settings_menu;
+    let menu = menu.map(|at| settings_menu::render(at, cx));
+    place(div(), bar.bounds)
         .id("activity-bar")
         .debug_selector(|| "activity-bar".into())
-        .absolute()
-        .w(WIDTH)
-        .h(height)
         .cursor_grab()
-        .when(workspace.is_sidebar_dragged(), |bar| bar.opacity(0.4))
+        .when(workspace.panes.dragged() == Some(Item::Bar), |bar| {
+            bar.opacity(0.4)
+        })
         .on_drag(
-            DraggedSidebar::default(),
+            Dragged::new(Item::Bar),
             move |dragged, grabbed_at, _, cx| {
                 dragged.grabbed_at.set(grabbed_at);
-                let panes = lifted.clone();
-                cx.new(|_| LiftedBar {
-                    panes,
-                    side,
-                    height,
-                })
+                let icons = icons.clone();
+                cx.new(|_| LiftedBar { icons, height })
             },
         )
-        .on_drag_move(cx.listener(Workspace::drag_sidebar))
-        .map(|bar| match side {
+        .map(|bar| match layout.side_of(Role::Sidebar) {
+            _ if is_alone => bar.rounded(CORNER_RADIUS),
             Side::Left => bar.rounded_l(CORNER_RADIUS),
             Side::Right => bar.rounded_r(CORNER_RADIUS),
         })
-        .when(is_alone, |bar| bar.rounded(CORNER_RADIUS))
         .bg(theme::raised())
         .flex()
         .flex_col()
         .items_center()
-        .gap(GAP)
         .pb(MARGIN)
-        .child(
-            window_drag::render()
-                .flex_none()
-                .w_full()
-                .h(order::top(side)),
-        )
+        .child(window_drag::render().flex_none().w_full().h(top))
         .children(buttons)
         .child(div().flex_1())
         .child(render_gear(cx))
-        .children(
-            workspace
-                .bar_landing()
-                .map(|(pane, index)| order::render_line(&workspace.panes, pane, index)),
-        )
-        .children(menu);
-    bar.with_spring(
-        ("settle", workspace.settling.count),
-        SpringAnimation::new(GENTLE).to(0.).from(start),
-        move |bar, distance: f32| {
-            let bar = bar.top(MARGIN + from.y * distance);
-            match side {
-                Side::Left => bar.left(MARGIN + from.x * distance),
-                Side::Right => bar.right(MARGIN - from.x * distance),
-            }
-        },
-    )
+        .children(menu)
 }
 
-pub fn render_room(workspace: &Workspace, side: Side) -> Option<Div> {
-    let has_bar = workspace.panes.sidebar_side() == side;
-    has_bar.then(|| div().flex_none().w(MARGIN + WIDTH))
+pub fn top(bar: Bounds<Pixels>) -> Pixels {
+    window_drag::clearance(bar).max(px(2.))
+}
+
+pub fn line(icon: Bounds<Pixels>, is_lower: bool) -> Bounds<Pixels> {
+    let middle = if is_lower {
+        icon.bottom() + GAP / 2.
+    } else {
+        icon.top() - GAP / 2.
+    };
+    Bounds::new(
+        point(icon.left(), middle - LINE_HEIGHT / 2.),
+        size(icon.size.width, LINE_HEIGHT),
+    )
 }
 
 fn render_pane_button(
@@ -115,13 +106,13 @@ fn render_pane_button(
     workspace: &Workspace,
     cx: &mut Context<Workspace>,
 ) -> Stateful<Div> {
-    let is_shown = workspace.panes.is_shown(pane);
+    let is_shown = workspace.panes.layout().is_shown(pane);
     render_button(pane.label(), pane.icon(), is_shown)
-        .when(workspace.dragged_pane() == Some(pane), |it| it.opacity(0.4))
-        .on_drag(DraggedPane(pane), move |_, _, _, cx| {
+        .when(workspace.panes.is_dragged(pane), |it| it.opacity(0.4))
+        .on_drag(Dragged::new(Item::Icon(pane)), move |_, _, _, cx| {
             cx.new(|_| LiftedIcon { pane })
         })
-        .tooltip(tooltip::for_action(pane.label(), pane.action().as_ref()))
+        .tooltip(tooltip::for_action(pane.label(), &TogglePane(pane)))
         .on_click(cx.listener(move |this, _, window, cx| this.toggle_pane(pane, window, cx)))
 }
 

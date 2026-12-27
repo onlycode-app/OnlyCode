@@ -1,17 +1,35 @@
+use std::cell::Cell;
+
 use gpui::{
-    AnimationExt, Bounds, Context, Div, Pixels, Render, SpringAnimation, Window, div, prelude::*,
-    px,
+    AnimationExt, Bounds, Context, Div, Pixels, Point, Render, SpringAnimation, Window, div,
+    prelude::*, px,
 };
 
-use crate::{motion::QUICK, pane::Pane, panes::Side, scale, sidebar, theme};
+use crate::{
+    motion::QUICK,
+    panes::{layout::Side, propose::Landing, solve::Item},
+    scale, sidebar, theme,
+};
 
 const CORNER_RADIUS: Pixels = px(8.);
 
-pub struct DraggedPane(pub Pane);
+pub struct Dragged {
+    pub item: Item,
+    pub grabbed_at: Cell<Point<Pixels>>,
+}
 
 pub struct LiftedPane {
     pub title: String,
     pub width: Pixels,
+}
+
+impl Dragged {
+    pub fn new(item: Item) -> Self {
+        Self {
+            item,
+            grabbed_at: Cell::default(),
+        }
+    }
 }
 
 impl Render for LiftedPane {
@@ -33,7 +51,26 @@ impl Render for LiftedPane {
     }
 }
 
-pub fn render_landing(side: Side, area: Bounds<Pixels>) -> Div {
+pub fn render_landing(landing: Landing) -> Div {
+    match landing {
+        Landing::Line(bounds) => place(div(), bounds)
+            .debug_selector(|| "bar-landing".into())
+            .rounded_full()
+            .bg(theme::accent()),
+        Landing::Area(side, bounds) => render_area(side, bounds),
+    }
+}
+
+pub fn place(element: Div, bounds: Bounds<Pixels>) -> Div {
+    element
+        .absolute()
+        .left(bounds.left())
+        .top(bounds.top())
+        .w(bounds.size.width)
+        .h(bounds.size.height)
+}
+
+fn render_area(side: Side, area: Bounds<Pixels>) -> Div {
     let side = match side {
         Side::Left => "landing-left",
         Side::Right => "landing-right",

@@ -1,11 +1,7 @@
-use gpui::{Action, Context, Div};
+use gpui::{Context, Div};
 
 use crate::{
-    chat_sidebar, explorer,
-    menu::{ToggleChat, ToggleFiles, ToggleGit},
-    reveal::Frame,
-    sidebar::Header,
-    source_control,
+    chat_sidebar, explorer, panes::layout::Role, reveal::Frame, sidebar::Header, source_control,
     workspace::Workspace,
 };
 
@@ -13,7 +9,7 @@ const FILES: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/files.
 const BRANCH: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/git-branch.svg");
 const MESSAGE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/message.svg");
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Pane {
     Chats,
     Files,
@@ -31,19 +27,18 @@ impl Pane {
         }
     }
 
-    pub fn action(self) -> Box<dyn Action> {
-        match self {
-            Self::Chats => Box::new(ToggleChat),
-            Self::Files => Box::new(ToggleFiles),
-            Self::Git => Box::new(ToggleGit),
-        }
-    }
-
     pub fn name(self) -> &'static str {
         match self {
             Self::Chats => "chats",
             Self::Files => "files",
             Self::Git => "git",
+        }
+    }
+
+    pub fn home(self) -> Role {
+        match self {
+            Self::Chats => Role::Stack,
+            Self::Files | Self::Git => Role::Sidebar,
         }
     }
 

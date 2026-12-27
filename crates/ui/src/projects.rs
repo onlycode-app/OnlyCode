@@ -1,13 +1,13 @@
 use std::io;
 
 use gpui::{App, Global};
-use project::{Layout, Library, SavedProject};
+use project::{Library, SavedLayout, SavedProject};
 
 #[derive(Default)]
 struct Projects {
     library: Option<Library>,
     saved: Vec<SavedProject>,
-    layout: Option<Layout>,
+    layout: Option<SavedLayout>,
 }
 
 impl Global for Projects {}
@@ -32,11 +32,11 @@ fn split<T: Default>(result: io::Result<T>) -> (T, io::Result<()>) {
     }
 }
 
-pub fn layout(cx: &App) -> Option<&Layout> {
+pub fn layout(cx: &App) -> Option<&SavedLayout> {
     cx.global::<Projects>().layout.as_ref()
 }
 
-pub fn save_layout(layout: &Layout, cx: &App) -> io::Result<()> {
+pub fn save_layout(layout: &SavedLayout, cx: &App) -> io::Result<()> {
     let library = cx.global::<Projects>().library.as_ref();
     library.map_or(Ok(()), |library| library.save_layout(layout))
 }

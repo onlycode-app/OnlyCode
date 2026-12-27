@@ -91,7 +91,7 @@ fn gives_the_room_to_the_code(cx: &mut TestAppContext) {
     assert_eq!(width(cx), narrow);
     keys("secondary-alt-b secondary-b", cx);
     rest(cx);
-    assert!(!is_shown("left-column", cx) && width(cx) > wide);
+    assert!(column(Side::Left, cx).is_none() && width(cx) > wide);
     keys("alt-right", cx);
     assert!(is_shown("new-line-0", cx) && !is_shown("old-line-0", cx));
     let line = cx.debug_bounds("new-line-0").unwrap();

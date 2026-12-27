@@ -14,7 +14,6 @@ mod opening;
 mod panes;
 mod reverts;
 mod reviews;
-mod sidebar_drag;
 mod source_control;
 
 use std::{
@@ -27,27 +26,23 @@ use std::{
 pub use chats::OpenChat;
 use futures::channel::mpsc::{self, Sender};
 use gpui::{
-    App, Context, Entity, FocusHandle, Focusable, Pixels, Point, Task, UniformListScrollHandle,
-    Window, div, prelude::*,
+    App, Context, Entity, FocusHandle, Focusable, Pixels, Point, Subscription, Task,
+    UniformListScrollHandle, Window, div, prelude::*,
 };
 use names::FullName;
 pub use names::Part;
 use notices::Notice;
-use pane_drag::Drag;
-use sidebar_drag::Settling;
 
-use project::{Layout, Project};
+use project::Project;
 use reverts::Undo;
 
 use crate::{
-    activity_bar,
     diff_view::{Folding, Start},
     dock,
     island::MARGIN,
-    main_area,
     menu_bar::MenuBar,
     open_tabs::OpenTabs,
-    panes::{Panes, Side},
+    panes::Panes,
     picker::Picker,
     project_sheet::ProjectSheet,
     reveal::Reveal,
@@ -62,10 +57,8 @@ pub struct Workspace {
     pub tabs: OpenTabs,
     pub review: Entity<Review>,
     pub panes: Panes,
-    saved_layout: Layout,
     pub settings_menu: Option<Point<Pixels>>,
-    drag: Option<Drag>,
-    pub settling: Settling,
+    escape: Option<Subscription>,
 
     pub changes_scroll: UniformListScrollHandle,
     places: HashMap<PathBuf, (Start, Folding)>,
@@ -97,10 +90,8 @@ impl Workspace {
             tabs: OpenTabs::default(),
             review: cx.new(|_| Review::default()),
             panes: Panes::default(),
-            saved_layout: Layout::default(),
             settings_menu: None,
-            drag: None,
-            settling: Settling::default(),
+            escape: None,
             changes_scroll: UniformListScrollHandle::new(),
             places: HashMap::new(),
             reverts: Vec::new(),
@@ -126,6 +117,7 @@ impl Workspace {
         if let Some(folder) = folder {
             workspace.open_folder(folder, cx);
         }
+        workspace.watch_escape(cx);
         Self::watch_review(&workspace.review, cx);
         Self::watch_changes(signals, cx);
         workspace
@@ -149,24 +141,13 @@ impl Render for Workspace {
             view.arrange(cx);
         }
         let frame = self.next_frame(window, cx);
-        self.move_panes(window, cx);
-        self.forget_ended_drag(window, cx);
-        self.save_layout(cx);
-
-        let left = dock::render(self, Side::Left, frame, window, cx);
-        let right = dock::render(self, Side::Right, frame, window, cx);
+        let placed = self.place_panes(window, cx);
         let panes = div()
             .relative()
             .flex_1()
             .min_h_0()
             .flex()
-            .children(activity_bar::render_room(self, Side::Left))
-            .children(left)
-            .child(main_area::render(self, window, cx))
-            .children(right)
-            .children(activity_bar::render_room(self, Side::Right))
-            .child(activity_bar::render(self, window, cx));
-        let landing = self.render_landing(window, cx);
+            .children(dock::render(self, &placed, frame, cx));
         let edge = window_drag::render().absolute().top_0().w_full().h(MARGIN);
 
         let leaving_sheet = self.leaving_sheet.as_ref().map(|(sheet, _)| sheet.clone());
@@ -181,15 +162,13 @@ impl Render for Workspace {
             .flex()
             .flex_col()
             .track_focus(&self.focus_handle)
-            .on_drag_move(cx.listener(Self::resize_column))
-            .on_drag_move(cx.listener(Self::drag_pane))
-            .on_drop(cx.listener(Self::drop_pane))
+            .on_drag_move(cx.listener(Self::drag_item))
             .bg(theme::background())
             .text_color(theme::text())
             .child(edge)
             .children(self.menu_bar.clone())
             .child(panes)
-            .children(landing)
+            .children(self.render_drag(cx))
             .children(self.picker.as_ref().map(|(_, picker)| picker.clone()))
             .children(leaving_sheet)
             .children(self.project_sheet.clone())

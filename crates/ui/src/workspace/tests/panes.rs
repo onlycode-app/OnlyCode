@@ -1,5 +1,5 @@
 use super::*;
-use crate::menu::{ToggleChat, ToggleFiles, ToggleGit, ToggleSecondarySidebar, ToggleSidebar};
+use crate::menu::{ToggleSecondarySidebar, ToggleSidebar};
 use crate::settings;
 
 const STEP: Duration = Duration::from_millis(40);
@@ -22,75 +22,78 @@ fn slides_a_column_and_reverses_it(cx: &mut TestAppContext) {
     let text = "word ".repeat(300);
     let (_folder, mut window) = open_changes(&[("a.md", "", &text)], 1400., cx);
     let cx = &mut window;
-    let shown = bounds("left-column", cx);
+    let shown = column(Side::Left, cx).unwrap();
     let narrow = bounds("new-line-0", cx).size;
     cx.dispatch_action(ToggleSidebar);
     rest(cx);
     let wide = bounds("new-line-0", cx).size;
-    assert!(narrow.width < wide.width && !is_shown("left-column", cx));
+    assert!(narrow.width < wide.width && column(Side::Left, cx).is_none());
     assert!(!is_checked("Explorer", cx) && !is_checked("Git", cx));
     cx.dispatch_action(ToggleSidebar);
     rest(cx);
 
     cx.dispatch_action(ToggleSidebar);
-    assert_eq!(bounds("left-column", cx), shown);
+    assert_eq!(column(Side::Left, cx).unwrap(), shown);
     draw(cx);
     draw(cx);
-    let leaving = bounds("left-column", cx);
+    let leaving = column(Side::Left, cx).unwrap();
     assert!(leaving.left() < shown.left() && leaving.size == shown.size);
     assert_eq!(bounds("new-line-0", cx).size, wide);
     cx.dispatch_action(ToggleSidebar);
-    assert!(is_near(bounds("left-column", cx).left(), leaving.left()));
+    assert!(is_near(
+        column(Side::Left, cx).unwrap().left(),
+        leaving.left()
+    ));
     rest(cx);
-    assert_eq!(bounds("left-column", cx), shown);
+    assert_eq!(column(Side::Left, cx).unwrap(), shown);
     assert_eq!(bounds("new-line-0", cx).size, narrow);
 
     cx.update(|_, cx| cx.set_reduce_motion(true));
     cx.dispatch_action(ToggleSidebar);
-    assert!(!is_shown("left-column", cx));
+    assert!(column(Side::Left, cx).is_none());
 }
 
 #[gpui::test]
 fn shows_and_hides_each_pane_of_a_column(cx: &mut TestAppContext) {
     let (_folder, mut window) = open_changes(&[("a.md", "a\n", "b\n")], 1400., cx);
     let cx = &mut window;
-    cx.dispatch_action(ToggleChat);
+    cx.dispatch_action(menu::TogglePane(Pane::Chats));
     rest(cx);
     stack_git_below_chats(cx);
     assert!(is_shown("explorer", cx) && !is_shown("activity-Git", cx));
-    let column = bounds("right-column", cx);
+    let stack = column(Side::Right, cx).unwrap();
     let (chats, git) = (bounds("chat-sidebar", cx), bounds("changes", cx));
 
-    cx.dispatch_action(ToggleGit);
+    cx.dispatch_action(menu::TogglePane(Pane::Git));
     next_frame(STEP, cx);
     let leaving = bounds("changes", cx);
     assert!(leaving.top() > git.top() && is_near(leaving.size.height, git.size.height));
     assert!(bounds("chat-sidebar", cx).size.height > chats.size.height);
     rest(cx);
     assert!(!is_shown("changes", cx) && !is_checked("Git", cx) && is_checked("Chats", cx));
-    assert_eq!(bounds("chat-sidebar", cx), column);
+    assert_eq!(bounds("chat-sidebar", cx), stack);
 
-    cx.dispatch_action(ToggleGit);
+    cx.dispatch_action(menu::TogglePane(Pane::Git));
     rest(cx);
-    cx.dispatch_action(ToggleChat);
+    cx.dispatch_action(menu::TogglePane(Pane::Chats));
     next_frame(STEP, cx);
     assert!(bounds("chat-sidebar", cx).top() < chats.top());
     rest(cx);
     assert!(!is_shown("chat-sidebar", cx));
-    assert_eq!(bounds("changes", cx), column);
+    assert_eq!(bounds("changes", cx), stack);
 
-    cx.dispatch_action(ToggleGit);
+    cx.dispatch_action(menu::TogglePane(Pane::Git));
     rest(cx);
-    assert!(!is_shown("right-column", cx));
+    assert!(column(Side::Right, cx).is_none());
     cx.dispatch_action(ToggleSecondarySidebar);
     rest(cx);
     assert!(is_shown("changes", cx) && !is_shown("chat-sidebar", cx));
     cx.dispatch_action(ToggleSecondarySidebar);
     rest(cx);
-    cx.dispatch_action(ToggleChat);
+    cx.dispatch_action(menu::TogglePane(Pane::Chats));
     rest(cx);
     assert!(is_shown("chat-sidebar", cx) && !is_shown("changes", cx));
-    cx.dispatch_action(ToggleGit);
+    cx.dispatch_action(menu::TogglePane(Pane::Git));
     rest(cx);
     assert_eq!(
         [bounds("chat-sidebar", cx), bounds("changes", cx)],
@@ -98,7 +101,14 @@ fn shows_and_hides_each_pane_of_a_column(cx: &mut TestAppContext) {
     );
 
     press("commit-message", cx);
-    cx.dispatch_action(ToggleGit);
+    press("change-0", cx);
+    keys("space", cx);
+    assert!(is_shown("reviewed-1-1", cx));
+    keys("space", cx);
+    assert!(!is_shown("reviewed-1-1", cx));
+
+    press("commit-message", cx);
+    cx.dispatch_action(menu::TogglePane(Pane::Git));
     rest(cx);
     keys("space", cx);
     assert!(is_shown("reviewed-1-1", cx));
@@ -116,17 +126,20 @@ fn shows_one_pane_at_a_time_in_the_sidebar(cx: &mut TestAppContext) {
     press("activity-Git", cx);
     assert!(!is_shown("explorer", cx) && is_shown("active-activity-Git", cx));
     assert_eq!(bounds("changes", cx), sidebar);
+    double_click("resize-left-column", cx);
+    rest(cx);
+    assert_eq!(bounds("changes", cx), sidebar);
     assert!(is_checked("Git", cx) && !is_checked("Explorer", cx));
     press("active-activity-Git", cx);
     rest(cx);
-    assert!(!is_shown("left-column", cx) && is_shown("activity-bar", cx));
+    assert!(column(Side::Left, cx).is_none() && is_shown("activity-bar", cx));
     press("activity-Explorer", cx);
     rest(cx);
     assert_eq!(bounds("explorer", cx), sidebar);
-    cx.dispatch_action(ToggleFiles);
+    cx.dispatch_action(menu::TogglePane(Pane::Files));
     rest(cx);
-    assert!(!is_shown("left-column", cx));
-    cx.dispatch_action(ToggleFiles);
+    assert!(column(Side::Left, cx).is_none());
+    cx.dispatch_action(menu::TogglePane(Pane::Files));
     rest(cx);
 
     let edge = bounds("resize-left-column", cx).center();

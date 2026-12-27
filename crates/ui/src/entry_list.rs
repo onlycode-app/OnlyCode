@@ -122,7 +122,8 @@ fn render_entry(
         )
         .child(entry_name::render(index, &entry.name))
         .children(full_name.map(|max_width| {
-            let side = workspace.panes.side_of(Pane::Files);
+            let layout = workspace.panes.layout();
+            let side = layout.side_of(layout.role_of(Pane::Files));
             entry_name::render_full(index, &entry.name, side, max_width, cx)
         }))
 }

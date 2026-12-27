@@ -5,7 +5,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{layout::Layout, settings_file::SettingsFile};
+use crate::{layout::SavedLayout, settings_file::SettingsFile};
 
 const PROJECTS: &str = "projects.json";
 const LAYOUT: &str = "layout.json";
@@ -44,11 +44,11 @@ impl Library {
         Ok(self.projects.read()?.unwrap_or_default())
     }
 
-    pub fn read_layout(&self) -> io::Result<Option<Layout>> {
+    pub fn read_layout(&self) -> io::Result<Option<SavedLayout>> {
         self.layout.read()
     }
 
-    pub fn save_layout(&self, layout: &Layout) -> io::Result<()> {
+    pub fn save_layout(&self, layout: &SavedLayout) -> io::Result<()> {
         self.layout.save(layout)
     }
 

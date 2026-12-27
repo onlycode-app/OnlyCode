@@ -2,6 +2,7 @@ use gpui::{App, KeyBinding};
 
 use crate::{
     menu::*,
+    pane::Pane,
     picker::{self, SelectNext, SelectPrevious},
     project_sheet::{Dismiss, FocusNext, FocusPrevious},
 };
@@ -68,8 +69,8 @@ fn global_keys() -> Vec<KeyBinding> {
         KeyBinding::new("shift-f7", PreviousChange, None),
         KeyBinding::new(main!("b"), ToggleSidebar, None),
         KeyBinding::new(main!("alt-b"), ToggleSecondarySidebar, None),
-        KeyBinding::new(main!("shift-e"), ToggleFiles, None),
-        KeyBinding::new("ctrl-shift-g", ToggleGit, None),
+        KeyBinding::new(main!("shift-e"), TogglePane(Pane::Files), None),
+        KeyBinding::new("ctrl-shift-g", TogglePane(Pane::Git), None),
         KeyBinding::new(main!("="), ZoomIn, None),
         KeyBinding::new(main!("+"), ZoomIn, None),
         KeyBinding::new(main!("-"), ZoomOut, None),

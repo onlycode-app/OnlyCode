@@ -93,7 +93,7 @@ fn opens_changes_in_tabs(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("active-tab-0").unwrap().left() > px(80.));
     keys("secondary-b", cx);
     rest(cx);
-    assert!(!is_shown("left-column", cx) && is_shown("icon-markdown", cx));
+    assert!(column(Side::Left, cx).is_none() && is_shown("icon-markdown", cx));
     keys("secondary-b", cx);
     rest(cx);
 
