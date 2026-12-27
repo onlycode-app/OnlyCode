@@ -52,7 +52,7 @@ fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
 
     let painting = open(1, window, &mut app);
     let digits = painting.sprites_of(theme::line_number());
-    assert_eq!(digits.len(), "12345678910".len());
+    assert_eq!(digits.len(), "1234567891011".len());
 
     let edited = theme::status(Status::Modified);
     let name = "README.md".len();

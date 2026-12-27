@@ -17,10 +17,12 @@ macro_rules! main {
 }
 
 pub const OPEN_FOLDER: &str = main!("o");
+pub const SAVE: &str = main!("s");
 pub const CLOSE_TAB: &str = main!("w");
 pub const NEXT_TAB: &str = "ctrl-tab";
 pub const PREVIOUS_TAB: &str = "ctrl-shift-tab";
 pub const DIFF_CONTEXT: &str = "Diff";
+pub const EDITOR_CONTEXT: &str = "Editor";
 pub const SEARCH_CONTEXT: &str = "Search";
 const DIFF: Option<&str> = Some(DIFF_CONTEXT);
 const SEARCH: Option<&str> = Some(SEARCH_CONTEXT);
@@ -39,6 +41,8 @@ pub fn init(cx: &mut App) {
 fn global_keys() -> Vec<KeyBinding> {
     vec![
         KeyBinding::new(OPEN_FOLDER, OpenFolder, None),
+        KeyBinding::new(SAVE, Save, None),
+        KeyBinding::new(main!("v"), Paste, Some(EDITOR_CONTEXT)),
         KeyBinding::new(CLOSE_TAB, CloseTab, None),
         KeyBinding::new(NEXT_TAB, NextTab, None),
         KeyBinding::new(PREVIOUS_TAB, PreviousTab, None),

@@ -13,8 +13,9 @@ impl Workspace {
     pub(super) fn handle_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         let root = self.handle_panel_actions(root, cx);
         let root = self.handle_setting_actions(root, cx);
+        let root = self.handle_saving_actions(root, cx);
         let Some(diff) = &self.open_diff else {
-            return root;
+            return self.handle_editing_actions(root, cx);
         };
         let is_searching = diff.read(cx).is_searching();
         let context = if is_searching {

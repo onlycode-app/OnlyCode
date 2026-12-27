@@ -119,7 +119,10 @@ fn reports_what_it_cannot_read() {
 
     let path = folder.path().join("a.txt");
     fs::write(&path, "one\r\n\n\ttwo\n").unwrap();
-    assert_eq!(File::read(&path).unwrap().lines, ["one", "", "\ttwo"]);
+    let mut file = File::read(&path).unwrap();
+    assert!(file.lines().eq(["one", "", "\ttwo", ""]));
+    file.path = folder.path().into();
+    assert!(file.save().unwrap_err().to_string().contains("Cannot save"));
     let five_megabytes = 5 * 1024 * 1024;
     fs::write(&path, vec![b'a'; five_megabytes]).unwrap();
     assert!(File::read(&path).is_ok());

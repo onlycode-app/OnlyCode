@@ -31,7 +31,7 @@ fn opens_files_in_tabs(cx: &mut TestAppContext) {
     workspace.read_with(cx, |workspace, _| {
         let views = workspace.open_files.views().iter();
         let counts: Vec<_> = views.map(|view| view.highlights.len()).collect();
-        assert_eq!(counts, [300, 300, 300]);
+        assert_eq!(counts, [301, 301, 301]);
     });
 
     let bar = cx.debug_bounds("tabs").unwrap();

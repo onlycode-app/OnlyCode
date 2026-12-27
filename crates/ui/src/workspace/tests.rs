@@ -1,5 +1,6 @@
 mod acting;
 mod diffs;
+mod editing;
 mod file_tabs;
 mod folders;
 mod names;
@@ -156,9 +157,7 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("status-0-Added").is_some());
     click("entry-0", cx);
 
-    let identity = ["-c", "user.name=a", "-c", "user.email=a"];
-    let commit = ["-c", "commit.gpgsign=false", "commit", "-m", "first"];
-    git(&repository, &[&identity[..], &commit[..]].concat());
+    commit(&repository);
     refresh_changes(cx);
     assert!(cx.debug_bounds("status-0-Added").is_none());
     assert!(cx.debug_bounds("status-1-Added").is_none());

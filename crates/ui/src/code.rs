@@ -1,6 +1,9 @@
-use std::ops::Range;
+use std::{ops::Range, sync::Arc};
 
-use gpui::{App, HighlightStyle, Pixels, Rgba, StyledText, combine_highlights, font, px};
+use gpui::{
+    App, HighlightStyle, LineLayout, Pixels, Rgba, StyledText, TextRun, Window, combine_highlights,
+    font, px,
+};
 use highlight::{Span, Token};
 
 use crate::{settings, theme};
@@ -36,6 +39,20 @@ impl Metrics {
         let advance = system.advance(font, self.font_size, '0');
         advance.map_or(self.font_size * DIGIT_WIDTH, |size| size.width)
     }
+}
+
+pub fn shape(text: &str, metrics: Metrics, window: &Window) -> Arc<LineLayout> {
+    let run = TextRun {
+        len: text.len(),
+        font: font(theme::CODE_FONT),
+        color: theme::text().into(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let text = text.to_owned();
+    let system = window.text_system();
+    system.layout_line(&text, metrics.font_size, &[run], None)
 }
 
 pub fn render(line: &str, spans: &[Span]) -> StyledText {

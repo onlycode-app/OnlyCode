@@ -11,7 +11,7 @@ mod row_list;
 pub mod rows;
 mod scrolling;
 mod search;
-mod selection;
+pub mod selection;
 mod side;
 pub mod viewport;
 

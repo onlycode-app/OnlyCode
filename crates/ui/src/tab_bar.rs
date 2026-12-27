@@ -10,6 +10,7 @@ use crate::{
 };
 
 const MAX_NAME_WIDTH: Pixels = px(200.);
+const UNSAVED_SIZE: Pixels = px(8.);
 const CLOSE: &[u8] = include_bytes!("../../../assets/icons/interface/x.svg");
 
 pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
@@ -22,6 +23,7 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
         let status = project.and_then(|project| project.status(&view.file.path));
         render_tab(index, is_active, cx)
             .child(render_name(&view.file.path, status, views))
+            .children((!view.file.is_saved()).then(|| render_unsaved(index)))
             .child(render_close(index, cx))
     });
     let tabs = div()
@@ -102,6 +104,15 @@ fn render_folder(folder: String) -> Div {
         .truncate()
         .text_color(theme::line_number())
         .child(folder)
+}
+
+fn render_unsaved(index: usize) -> Div {
+    div()
+        .debug_selector(|| format!("unsaved-{index}"))
+        .flex_none()
+        .size(UNSAVED_SIZE)
+        .rounded_full()
+        .bg(theme::text())
 }
 
 fn render_close(index: usize, cx: &mut Context<Workspace>) -> impl IntoElement + use<> {

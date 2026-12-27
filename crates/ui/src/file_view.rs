@@ -1,9 +1,12 @@
 mod arranging;
+mod caret;
+mod editing;
+mod row;
 
 use std::ops::Range;
 
 use gpui::{
-    App, Context, Div, ListHorizontalSizingBehavior, Pixels, Task, UniformListScrollHandle, div,
+    Context, ListHorizontalSizingBehavior, MouseButton, Pixels, Task, UniformListScrollHandle, div,
     prelude::*, px, uniform_list,
 };
 use highlight::Span;
@@ -11,10 +14,7 @@ use project::File;
 
 use crate::{
     code::{self, Metrics},
-    diff_view::{
-        rows::{Row, Rows, wrapping::Piece},
-        viewport::Viewport,
-    },
+    diff_view::{rows::Rows, viewport::Viewport},
     highlighting, settings, tab_characters, theme,
     workspace::Workspace,
 };
@@ -30,8 +30,13 @@ struct Layout {
 
 pub struct FileView {
     pub file: File,
+    pub lines: Vec<String>,
     pub highlights: Vec<Vec<Span>>,
-    _highlighting: Task<()>,
+    highlighted: usize,
+    pub autosave: Task<()>,
+    pub anchor: usize,
+    pub head: usize,
+    highlighting: Task<()>,
     longest_line: Option<usize>,
     scroll: UniformListScrollHandle,
     viewport: Viewport,
@@ -41,22 +46,18 @@ pub struct FileView {
 }
 
 impl FileView {
-    pub fn new(mut file: File, cx: &mut Context<Workspace>) -> Self {
-        let path = file.path.clone();
-        let highlighting =
-            highlighting::start(file.clone(), cx, move |workspace: &mut Workspace, batch| {
-                if let Some(view) = workspace.open_files.find_mut(&path) {
-                    view.highlights.extend(batch);
-                }
-            });
-        for line in &mut file.lines {
-            *line = tab_characters::expand(line);
-        }
+    pub fn new(file: File, cx: &mut Context<Workspace>) -> Self {
+        let lines = expand_lines(&file);
         Self {
             highlights: Vec::new(),
-            _highlighting: highlighting,
-            longest_line: code::longest_line(&file.lines),
+            highlighted: 0,
+            highlighting: highlight(&file, cx),
+            autosave: Task::ready(()),
+            anchor: 0,
+            head: 0,
+            longest_line: code::longest_line(&lines),
             file,
+            lines,
             scroll: UniformListScrollHandle::new(),
             viewport: Viewport::default(),
             layout: None,
@@ -70,9 +71,11 @@ impl FileView {
         let list = uniform_list(
             "lines",
             self.rows.len(),
-            cx.processor(move |workspace, range: Range<usize>, _, cx| {
+            cx.processor(move |workspace, range: Range<usize>, window, cx| {
                 let view = workspace.open_files.active();
-                view.map_or_else(Vec::new, |view| view.render_visible(range, metrics, cx))
+                view.map_or_else(Vec::new, |view| {
+                    view.render_visible(range, metrics, window, cx)
+                })
             }),
         );
         let list = if settings::get(cx).wraps_lines {
@@ -91,52 +94,29 @@ impl FileView {
             .font_family(theme::CODE_FONT)
             .text_size(metrics.font_size)
             .line_height(metrics.line_height)
+            .cursor_text()
+            .on_mouse_down(MouseButton::Left, cx.listener(Workspace::start_selection))
+            .on_mouse_move(cx.listener(Workspace::drag_selection))
             .child(self.viewport.measure())
             .child(list.track_scroll(&self.scroll).flex_1())
     }
+}
 
-    fn render_visible(&self, range: Range<usize>, metrics: Metrics, cx: &App) -> Vec<Div> {
-        let number_width = metrics.number_width(self.file.lines.len());
-        let advance = metrics.advance(cx);
-        range
-            .filter_map(|row| match self.rows.get(row)? {
-                Row::Line { line, piece } => Some(
-                    self.render_row(*line, piece, number_width, advance)
-                        .h(metrics.line_height),
-                ),
-                Row::Filler | Row::Fold(_) => None,
-            })
-            .collect()
-    }
+fn expand_lines(file: &File) -> Vec<String> {
+    file.lines().map(tab_characters::expand).collect()
+}
 
-    fn render_row(&self, line: usize, piece: &Piece, number_width: Pixels, advance: Pixels) -> Div {
-        let start = piece.range.start;
-        let spans = self.highlights.get(line).map_or(&[][..], Vec::as_slice);
-        let spans = code::clip(spans, &piece.range);
-        let text = &self.file.lines[line][piece.range.clone()];
-        let number = (start == 0).then(|| (line + 1).to_string());
-        div()
-            .debug_selector(|| match start {
-                0 => format!("line-{line}"),
-                _ => format!("line-{line}-from-{start}"),
-            })
-            .flex()
-            .px(SIDE_PADDING)
-            .whitespace_nowrap()
-            .child(
-                div()
-                    .w(number_width)
-                    .mr(NUMBER_GAP)
-                    .flex_none()
-                    .text_right()
-                    .text_color(theme::line_number())
-                    .children(number),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .pl(advance * piece.indent as f32)
-                    .child(code::render(text, &spans)),
-            )
-    }
+fn highlight(file: &File, cx: &mut Context<Workspace>) -> Task<()> {
+    let path = file.path.clone();
+    let lines = file.lines().map(str::to_owned).collect();
+    highlighting::start(
+        path.clone(),
+        lines,
+        cx,
+        move |workspace: &mut Workspace, batch| {
+            if let Some(view) = workspace.open_files.find_mut(&path) {
+                highlighting::replace(&mut view.highlights, &mut view.highlighted, batch);
+            }
+        },
+    )
 }

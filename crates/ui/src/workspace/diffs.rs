@@ -25,9 +25,11 @@ impl Workspace {
     }
 
     pub(super) fn open_file(&mut self, path: &Path, cx: &mut Context<Self>) -> io::Result<()> {
-        let file = File::read(path)?;
+        if !self.open_files.activate_unsaved(path) {
+            let file = File::read(path)?;
+            self.open_files.open(FileView::new(file, cx), cx);
+        }
         self.close_diff(cx);
-        self.open_files.open(FileView::new(file, cx), cx);
         Ok(())
     }
 
