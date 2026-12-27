@@ -29,7 +29,7 @@ Pull requests only run checks that are fast and useful. Slow checks run every ni
 - A tag builds again, without a cache, only when `main` has no finished build of the same commit from the last 14 days.
 - The icons are packed into one file when `icons` is built. Reading thousands of files in each test, or compiling an entry with code for each of them, took most of the time of the checks.
 - Clippy and the tests run at the same time.
-- The mutation tests are split between four jobs, which can use all the `onlycode-linux` runners at once.
+- The mutation tests run in one job. Split between four, they took every `onlycode-linux` runner and blocked the other checks.
 - `scripts/ci-benchmark.sh` measures the slow parts of CI on our own machines.
 
 ## Consequences
