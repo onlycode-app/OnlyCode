@@ -27,7 +27,13 @@ use highlight::Token;
 use tempfile::TempDir;
 
 use super::*;
-use crate::{island, keymap, menu, panes::column::DEFAULT_WIDTH, scale::ROW_HEIGHT, sidebar};
+use crate::{
+    island, keymap, menu,
+    pane::Pane,
+    panes::layout::{DEFAULT_WIDTH, Side},
+    scale::ROW_HEIGHT,
+    sidebar,
+};
 use support::*;
 
 #[gpui::test]
@@ -66,16 +72,16 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     let window_width = cx.update(|window, _| window.viewport_size().width);
     assert_eq!(
         cx.debug_bounds("entry-0").unwrap().right(),
-        cx.debug_bounds("left-column").unwrap().right() - sidebar::ROW_MARGIN
+        column(Side::Left, cx).unwrap().right() - sidebar::ROW_MARGIN
     );
 
     assert_eq!(sidebar_width(cx), DEFAULT_WIDTH);
-    let island = cx.debug_bounds("left-column").unwrap();
+    let island = column(Side::Left, cx).unwrap();
     let window_height = cx.update(|window, _| window.viewport_size().height);
     assert_eq!(island.top(), menu_bar_height(cx) + island::MARGIN);
     assert_eq!(island.bottom(), window_height - island::MARGIN);
     let handle = cx.debug_bounds("resize-left-column").unwrap();
-    let sidebar_edge = cx.debug_bounds("left-column").unwrap().right();
+    let sidebar_edge = column(Side::Left, cx).unwrap().right();
     let main_edge = cx.debug_bounds("main-area").unwrap().left();
     assert_eq!([handle.left(), handle.right()], [sidebar_edge, main_edge]);
     drag_sidebar_to(px(400.), cx);
@@ -98,7 +104,7 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(
         cx.debug_bounds("entry-0").unwrap().right(),
-        cx.debug_bounds("left-column").unwrap().right() - sidebar::ROW_MARGIN
+        column(Side::Left, cx).unwrap().right() - sidebar::ROW_MARGIN
     );
 
     click("entry-0", cx);
@@ -109,7 +115,7 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     assert_eq!(guide.center().x, icon.center().x);
     let row = cx.debug_bounds("entry-0").unwrap();
     assert_eq!(icon.left(), row.left() + sidebar::ROW_PADDING);
-    let sidebar = cx.debug_bounds("left-column").unwrap();
+    let sidebar = column(Side::Left, cx).unwrap();
     assert_eq!(row.left() - sidebar.left(), sidebar::ROW_MARGIN);
     let (folder_name, file_name) = (cx.debug_bounds("name-0"), cx.debug_bounds("name-1"));
     let indent = file_name.unwrap().left() - folder_name.unwrap().left();

@@ -5,7 +5,14 @@ use project::Entry;
 
 use super::Workspace;
 use crate::{
-    entry_list, entry_name::FULL_NAME_INSET, island::MARGIN, pane::Pane, panes::Side,
+    entry_list,
+    entry_name::FULL_NAME_INSET,
+    island::MARGIN,
+    pane::Pane,
+    panes::{
+        layout::{Layout, Role, Side},
+        solve::Item,
+    },
     scale::ROW_HEIGHT,
 };
 
@@ -70,8 +77,9 @@ impl Workspace {
         }
     }
 
-    pub fn fit_column(&mut self, side: Side, window: &Window, cx: &mut Context<Self>) {
-        if self.panes.side_of(Pane::Files) != side {
+    pub fn fit_column(&mut self, role: Role, window: &mut Window, cx: &mut Context<Self>) {
+        let layout = self.panes.layout();
+        if layout.role_of(Pane::Files) != role || !layout.is_shown(Pane::Files) {
             return;
         }
         let widths = self
@@ -79,8 +87,8 @@ impl Workspace {
             .map(|entry| entry_list::fitting_width(entry, window));
         if let Some(width) = widths.reduce(Pixels::max) {
             let window_width = window.viewport_size().width;
-            self.panes.set_width(side, width.ceil(), window_width);
-            cx.notify();
+            let fit = |layout: &mut Layout| layout.resize(role, width.ceil(), window_width);
+            self.change_layout(fit, window, cx);
         }
     }
 
@@ -107,9 +115,15 @@ impl Workspace {
     }
 
     fn full_name_room(&self, window: &Window) -> Pixels {
-        let bar = self.panes.bar_width(self.panes.side_of(Pane::Files));
-        let before = MARGIN + bar + FULL_NAME_INSET;
-        window.viewport_size().width - before - MARGIN
+        let window = window.viewport_size().width;
+        let layout = self.panes.layout();
+        let side = layout.side_of(layout.role_of(Pane::Files));
+        let files = self.panes.resting(Item::Pane(Pane::Files));
+        let room = files.map_or(window, |files| match side {
+            Side::Left => window - files.bounds.left(),
+            Side::Right => files.bounds.right(),
+        });
+        room - FULL_NAME_INSET - MARGIN
     }
 
     fn show_later(cx: &Context<Self>) -> Task<()> {
@@ -133,11 +147,11 @@ impl Workspace {
 
     fn is_name_cut(&self, index: usize, window: &Window) -> bool {
         let mut entries = self.project.iter().flat_map(|project| project.entries());
-        let side = self.panes.side_of(Pane::Files);
-        let width = self.panes.width(side, window.viewport_size().width);
-        entries
-            .nth(index)
-            .is_some_and(|entry| entry_list::fitting_width(entry, window) > width)
+        let files = self.panes.resting(Item::Pane(Pane::Files));
+        let entry = entries.nth(index).zip(files);
+        entry.is_some_and(|(entry, files)| {
+            entry_list::fitting_width(entry, window) > files.content.width
+        })
     }
 
     fn visible_entries(&self) -> impl Iterator<Item = &Entry> {

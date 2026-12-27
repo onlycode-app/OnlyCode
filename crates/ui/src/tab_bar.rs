@@ -3,16 +3,15 @@ use std::path::PathBuf;
 use gpui::{App, ClickEvent, Context, Div, Pixels, Stateful, div, prelude::*, px};
 
 use crate::{
-    file_icon, icon, island::MARGIN, open_tabs::Tab, panes::Side, tab_actions, tab_folder, theme,
-    window_drag, workspace::Workspace,
+    file_icon, icon, open_tabs::Tab, tab_actions, tab_folder, theme, window_drag,
+    workspace::Workspace,
 };
 
-const WINDOW_BUTTONS_WIDTH: Pixels = px(84.);
 const MAX_NAME_WIDTH: Pixels = px(200.);
 const UNSAVED_SIZE: Pixels = px(8.);
 const CLOSE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/x.svg");
 
-pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
+pub fn render(workspace: &Workspace, inset: Pixels, cx: &mut Context<Workspace>) -> Div {
     let open = &workspace.tabs;
     let paths: Vec<_> = open.all().iter().map(|tab| tab.path(cx)).collect();
     let folders: Vec<_> = paths
@@ -41,24 +40,10 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
         .children(tabs)
         .child(window_drag::render().flex_1());
 
-    let panes = &workspace.panes;
-    let has_window_buttons = cfg!(target_os = "macos");
-    let room = if has_window_buttons {
-        let bar = panes.bar_width(Side::Left);
-        let covered = if bar > Pixels::ZERO {
-            bar + MARGIN
-        } else {
-            bar
-        };
-        (WINDOW_BUTTONS_WIDTH - covered) * (1. - panes.presence(Side::Left))
-    } else {
-        Pixels::ZERO
-    };
-
     div()
         .flex_none()
         .flex()
-        .child(window_drag::render().flex_none().w(room))
+        .child(window_drag::render().flex_none().w(inset))
         .child(tabs)
         .children(tab_actions::render(workspace, cx))
 }

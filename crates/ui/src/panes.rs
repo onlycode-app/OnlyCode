@@ -1,171 +1,154 @@
-pub mod column;
-pub mod landing;
-mod moving;
-mod presence;
+mod fit;
+pub mod layout;
+mod motion;
+pub mod propose;
+mod repair;
 mod saving;
-mod sides;
-mod slot;
-mod splitting;
+pub mod solve;
 
 use std::time::Instant;
 
-use gpui::{Pixels, px};
+use gpui::{Pixels, Size};
 
-use crate::{activity_bar::WIDTH, island::MARGIN, pane::Pane};
-use column::{Column, Placement};
-use presence::Presence;
+use crate::pane::Pane;
+use layout::{Layout, Role};
+use motion::Motion;
+use propose::{Drag, Landing, landing, propose};
+use solve::{Item, Placed, find, solve};
 
-const MIN_WIDTH: Pixels = px(160.);
-const MIN_CODE_WIDTH: Pixels = px(200.);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Side {
-    Left,
-    Right,
-}
-
-impl Side {
-    pub const ALL: [Self; 2] = [Self::Left, Self::Right];
-
-    pub fn other(self) -> Self {
-        match self {
-            Self::Left => Self::Right,
-            Self::Right => Self::Left,
-        }
-    }
-}
-
+#[derive(Default)]
 pub struct Panes {
-    left: Column,
-    right: Column,
-}
-
-impl Default for Panes {
-    fn default() -> Self {
-        let mut panes = Self {
-            left: Column::tabbed(&[Pane::Files, Pane::Git]),
-            right: Column::stacked(&[Pane::Chats]),
-        };
-        panes.aim(Instant::now());
-        panes.finish();
-        panes
-    }
+    layout: Layout,
+    area: Size<Pixels>,
+    drag: Option<Drag>,
+    motion: Motion,
 }
 
 impl Panes {
-    pub fn is_shown(&self, pane: Pane) -> bool {
-        self.column(self.side_of(pane)).is_open(pane)
+    pub fn layout(&self) -> &Layout {
+        &self.layout
     }
 
-    pub fn side_of(&self, pane: Pane) -> Side {
-        if self.left.panes().any(|it| it == pane) {
-            Side::Left
-        } else {
-            Side::Right
-        }
+    pub fn resting(&self, item: Item) -> Option<&Placed> {
+        find(self.motion.targets(), item)
     }
 
-    pub fn on(&self, side: Side) -> impl Iterator<Item = Pane> {
-        self.column(side).panes()
+    pub fn dragged(&self) -> Option<Item> {
+        self.drag.map(|it| it.item)
     }
 
-    pub fn toggle(&mut self, pane: Pane, now: Instant) {
-        let is_shown = self.is_shown(pane);
-        let side = self.side_of(pane);
-        let column = self.column_mut(side);
-        if is_shown {
-            column.close(pane);
-        } else {
-            column.open(pane);
-        }
-        self.aim(now);
+    pub fn is_dragged(&self, pane: Pane) -> bool {
+        matches!(self.dragged(), Some(Item::Pane(it) | Item::Icon(it)) if it == pane)
     }
 
-    pub fn toggle_side(&mut self, side: Side, now: Instant) {
-        let column = self.column_mut(side);
-        column.is_hidden = !column.is_hidden;
-        self.aim(now);
+    pub fn landing(&self) -> Option<Landing> {
+        landing(&self.layout, self.drag?, self.area)
     }
 
-    pub fn advance(&mut self, now: Instant) -> bool {
-        let left = self.left.advance(now);
-        self.right.advance(now) || left
+    pub fn frame(&mut self, area: Size<Pixels>, now: Instant) -> Vec<Placed> {
+        self.area = area;
+        self.motion.step(now);
+        self.motion.track(self.targets());
+        self.motion.drawn()
+    }
+
+    pub fn is_moving(&self) -> bool {
+        self.motion.is_moving()
     }
 
     pub fn finish(&mut self) {
-        self.left.finish();
-        self.right.finish();
+        self.motion.finish();
     }
 
-    pub fn presence(&self, side: Side) -> f32 {
-        self.column(side).presence.value()
-    }
-
-    pub fn place(&self, side: Side, height: Pixels) -> Vec<Placement> {
-        self.column(side).place(height)
-    }
-
-    pub fn width(&self, side: Side, window: Pixels) -> Pixels {
-        self.width_when(side, window, Presence::value)
-    }
-
-    pub fn final_code_width(&self, window: Pixels) -> Pixels {
-        Side::ALL
-            .into_iter()
-            .fold(window - WIDTH - MARGIN * 3., |room, side| {
-                let width = self.width_when(side, window, Presence::target);
-                room - (width + self.outer_margin(side)) * self.column(side).presence.target()
-            })
-    }
-
-    pub fn set_width(&mut self, side: Side, width: Pixels, window: Pixels) {
-        self.column_mut(side).width = width;
-        self.column_mut(side).width = self.width(side, window);
-    }
-
-    pub fn drag_edge(&mut self, side: Side, x: Pixels, window: Pixels) {
-        let distance = match side {
-            Side::Left => x,
-            Side::Right => window - x,
-        };
-        let width = distance - self.bar_width(side) - MARGIN * 1.5;
-        self.set_width(side, width, window);
-    }
-
-    pub fn split(&mut self, below: Pane, position: Pixels, height: Pixels) {
-        let side = self.side_of(below);
-        self.column_mut(side).split(below, position, height);
-    }
-
-    fn width_when(&self, side: Side, window: Pixels, amount: fn(&Presence) -> f32) -> Pixels {
-        let other = match side {
-            Side::Left => MIN_WIDTH * amount(&self.right.presence),
-            Side::Right => {
-                self.width_when(Side::Left, window, amount) * amount(&self.left.presence)
+    pub fn adopt(&mut self, next: Layout, now: Instant) -> bool {
+        let is_changed = next != self.layout;
+        if self.motion.targets().is_empty() {
+            self.layout = next;
+            return is_changed;
+        }
+        self.motion.step(now);
+        for pane in Pane::ALL {
+            if let Some(start) = self.start_of(pane, &next) {
+                self.motion.start_from(start);
             }
+        }
+        self.layout = next;
+        self.motion.aim(self.targets());
+        is_changed
+    }
+
+    pub fn drag(&mut self, drag: Drag) {
+        self.drag = Some(drag);
+    }
+
+    pub fn drop_dragged(&mut self, now: Instant) -> bool {
+        let next = self
+            .drag
+            .and_then(|it| propose(&self.layout, it, self.area));
+        self.end_drag(next, now)
+    }
+
+    pub fn cancel_drag(&mut self, now: Instant) {
+        self.end_drag(None, now);
+    }
+
+    pub fn lose_drag(&mut self, now: Instant) -> bool {
+        if self.drag.is_some_and(|it| it.is_live()) {
+            return self.drop_dragged(now);
+        }
+        self.end_drag(None, now)
+    }
+
+    fn end_drag(&mut self, next: Option<Layout>, now: Instant) -> bool {
+        let Some(drag) = self.drag.take() else {
+            return false;
         };
-        self.column(side)
-            .width
-            .min(window - other - WIDTH - MIN_CODE_WIDTH - MARGIN * 4.)
-            .max(MIN_WIDTH)
-    }
-
-    fn aim(&mut self, now: Instant) {
-        self.left.aim(now);
-        self.right.aim(now);
-    }
-
-    fn column(&self, side: Side) -> &Column {
-        match side {
-            Side::Left => &self.left,
-            Side::Right => &self.right,
+        let has_moved = next.is_some();
+        let is_changed = self.adopt(next.unwrap_or_else(|| self.layout.clone()), now);
+        if drag.item == Item::Bar {
+            self.throw_bar(drag, has_moved);
         }
+        is_changed
     }
 
-    fn column_mut(&mut self, side: Side) -> &mut Column {
-        match side {
-            Side::Left => &mut self.left,
-            Side::Right => &mut self.right,
+    fn throw_bar(&mut self, drag: Drag, has_moved: bool) {
+        let Some(bar) = self.resting(Item::Bar) else {
+            return;
+        };
+        let by = drag.at - drag.grabbed_at - bar.bounds.origin;
+        let sidebar = self.layout.column(Role::Sidebar);
+        for slot in &sidebar.slots {
+            self.motion.throw(Item::Icon(slot.pane), by);
+            if has_moved && slot.is_open {
+                self.motion.throw(Item::Pane(slot.pane), by);
+            }
         }
+        self.motion.throw(Item::Bar, by);
+    }
+
+    fn start_of(&self, pane: Pane, next: &Layout) -> Option<Placed> {
+        let role = next.role_of(pane);
+        let has_arrived = role != self.layout.role_of(pane);
+        let is_shown = |layout: &Layout| layout.column(role).is_shown();
+        let is_revealed = !is_shown(&self.layout) && is_shown(next);
+        if !has_arrived && (!is_revealed || self.motion.moves(Item::Pane(pane))) {
+            return None;
+        }
+        let mut start = next.clone();
+        if is_revealed {
+            start.toggle_column(role);
+        } else if role == Role::Stack {
+            start.close(pane);
+        }
+        find(&solve(&start, self.area), Item::Pane(pane)).copied()
+    }
+
+    fn targets(&self) -> Vec<Placed> {
+        let live = self.drag.filter(Drag::is_live);
+        let live = live.and_then(|it| propose(&self.layout, it, self.area));
+        solve(live.as_ref().unwrap_or(&self.layout), self.area)
     }
 }
+
+#[cfg(test)]
+mod tests;

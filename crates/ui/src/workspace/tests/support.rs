@@ -77,6 +77,14 @@ pub fn bounds(selector: &'static str, cx: &mut VisualTestContext) -> gpui::Bound
     cx.debug_bounds(selector).unwrap()
 }
 
+pub fn column(side: Side, cx: &mut VisualTestContext) -> Option<gpui::Bounds<Pixels>> {
+    let code = bounds("main-area", cx).center().x;
+    let panes = ["explorer", "changes", "chat-sidebar"];
+    let shown = panes.into_iter().filter_map(|it| cx.debug_bounds(it));
+    let on_side = shown.filter(|it| (it.center().x < code) == (side == Side::Left));
+    on_side.reduce(|all, it| all.union(&it))
+}
+
 pub fn top(selector: &'static str, cx: &mut VisualTestContext) -> Pixels {
     cx.debug_bounds(selector).unwrap().top()
 }
@@ -113,12 +121,12 @@ pub fn drag(start: gpui::Point<Pixels>, end: gpui::Point<Pixels>, cx: &mut Visua
 }
 
 pub fn show_git(cx: &mut VisualTestContext) {
-    cx.dispatch_action(menu::ToggleGit);
+    cx.dispatch_action(menu::TogglePane(Pane::Git));
     rest(cx);
 }
 
 pub fn show_files(cx: &mut VisualTestContext) {
-    cx.dispatch_action(menu::ToggleFiles);
+    cx.dispatch_action(menu::TogglePane(Pane::Files));
     rest(cx);
 }
 
@@ -153,7 +161,7 @@ pub fn refresh_changes(cx: &mut VisualTestContext) {
 }
 
 pub fn sidebar_width(cx: &mut VisualTestContext) -> Pixels {
-    cx.debug_bounds("left-column").unwrap().size.width
+    column(Side::Left, cx).unwrap().size.width
 }
 
 pub fn choose(folder: &TempDir, cx: &mut VisualTestContext) {

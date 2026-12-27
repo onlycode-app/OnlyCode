@@ -41,13 +41,13 @@ fn shows_the_full_name_of_a_cut_name_on_hover(cx: &mut TestAppContext) {
     wait(Duration::from_millis(1), cx);
     let label = full_name(cx).unwrap();
     let row = cx.debug_bounds("entry-0").unwrap();
-    let sidebar = cx.debug_bounds("left-column").unwrap();
+    let sidebar = column(Side::Left, cx).unwrap();
     assert!(label.left() < row.left() && label.right() > sidebar.right());
     assert_eq!([label.top(), label.bottom()], [row.top(), row.bottom()]);
 
     hover(point(label.left() + px(2.), label.center().y), cx);
     assert!(full_name(cx).is_some());
-    let outside = cx.debug_bounds("left-column").unwrap().top_right() + point(px(300.), px(0.));
+    let outside = column(Side::Left, cx).unwrap().top_right() + point(px(300.), px(0.));
     hover(outside, cx);
     assert!(full_name(cx).is_none());
     hover_entry("entry-1", cx);

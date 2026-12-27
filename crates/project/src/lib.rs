@@ -31,7 +31,7 @@ pub use directory::Entry;
 pub use discard::Discard;
 pub use draft::Draft;
 pub use file::File;
-pub use layout::{Layout, SavedColumn, SavedPane};
+pub use layout::{SavedColumn, SavedLayout, SavedPane};
 pub use library::{Chat, Library, SavedProject};
 pub use reference::{Branch, Stash};
 pub use repository::{Change, Operation, Repository, Status};

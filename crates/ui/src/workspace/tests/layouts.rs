@@ -1,7 +1,7 @@
 use project::Library;
 
 use super::*;
-use crate::menu::{ToggleChat, ToggleSidebar};
+use crate::menu::ToggleSidebar;
 
 #[gpui::test]
 fn restores_the_layout_of_the_last_time(cx: &mut TestAppContext) {
@@ -24,7 +24,7 @@ fn restores_the_layout_of_the_last_time(cx: &mut TestAppContext) {
 
     let mut window = open(cx);
     assert_eq!(shown(&mut window), last);
-    window.dispatch_action(ToggleChat);
+    window.dispatch_action(menu::TogglePane(Pane::Chats));
     window.dispatch_action(ToggleSidebar);
     rest(&mut window);
     let mut window = open(cx);
@@ -54,7 +54,10 @@ fn restores_the_layout_of_the_last_time(cx: &mut TestAppContext) {
     assert!(is_shown("changes", &mut window) && !is_shown("explorer", &mut window));
     assert_eq!(sidebar_width(&mut window), px(160.));
     assert!(is_shown("activity-Explorer", &mut window));
-    assert_eq!(bounds("right-column", &mut window).size.width, px(300.));
+    assert_eq!(
+        column(Side::Right, &mut window).unwrap().size.width,
+        px(300.)
+    );
     assert!(is_shown("chat-sidebar", &mut window));
 
     fs::write(&file, "broken").unwrap();

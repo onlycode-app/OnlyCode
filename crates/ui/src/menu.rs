@@ -1,7 +1,7 @@
-use gpui::{App, Menu, MenuItem, actions};
+use gpui::{Action, App, Menu, MenuItem, actions};
 use project::Whitespace;
 
-use crate::{pane::Pane, panes::Panes, settings};
+use crate::{pane::Pane, panes::layout::Layout, settings};
 
 actions!(
     onlycode,
@@ -29,10 +29,7 @@ actions!(
         RevertChange,
         Save,
         ToggleAutosave,
-        ToggleChat,
-        ToggleFiles,
         ToggleFolds,
-        ToggleGit,
         ToggleReviewed,
         ToggleSecondarySidebar,
         ToggleSidebar,
@@ -45,7 +42,11 @@ actions!(
     ]
 );
 
-pub fn update(panes: &Panes, cx: &mut App) {
+#[derive(Clone, PartialEq, Action)]
+#[action(namespace = onlycode, no_json)]
+pub struct TogglePane(pub Pane);
+
+pub fn update(layout: &Layout, cx: &mut App) {
     cx.set_menus([
         Menu::new("OnlyCode").items([MenuItem::action("Quit OnlyCode", Quit)]),
         Menu::new("File").items([
@@ -62,7 +63,7 @@ pub fn update(panes: &Panes, cx: &mut App) {
             MenuItem::action("Copy", Copy),
             MenuItem::action("Find…", Find),
         ]),
-        view_menu(panes),
+        view_menu(layout),
         review_menu(cx),
         Menu::new("Window").items([
             MenuItem::action("Next Tab", NextTab),
@@ -71,12 +72,12 @@ pub fn update(panes: &Panes, cx: &mut App) {
     ]);
 }
 
-fn view_menu(panes: &Panes) -> Menu {
+fn view_menu(layout: &Layout) -> Menu {
     let toggles = Pane::ALL.map(|pane| MenuItem::Action {
         name: pane.label().into(),
-        action: pane.action(),
+        action: Box::new(TogglePane(pane)),
         os_action: None,
-        checked: panes.is_shown(pane),
+        checked: layout.is_shown(pane),
         disabled: false,
     });
     let others = [

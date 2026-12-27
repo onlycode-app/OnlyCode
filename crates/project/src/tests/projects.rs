@@ -84,7 +84,7 @@ fn saves_the_layout_apart_from_the_projects() {
     let settings = tempfile::tempdir().unwrap();
     let library = Library::new(settings.path());
     assert_eq!(library.read_layout().unwrap(), None);
-    let mut layout = Layout::default();
+    let mut layout = SavedLayout::default();
     layout.left.width = 300.5;
     library.save_layout(&layout).unwrap();
     assert_eq!(library.read_layout().unwrap(), Some(layout));

@@ -1,7 +1,7 @@
 use gpui::{Context, Pixels, SharedString, Window, deferred, div, prelude::*, px};
 
 use crate::{
-    panes::Side,
+    panes::layout::Side,
     scale::{ROW_HEIGHT, TEXT},
     sidebar::ROW_MARGIN,
     theme,

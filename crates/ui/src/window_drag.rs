@@ -1,12 +1,21 @@
-use gpui::{Div, MouseButton, MouseDownEvent, Pixels, Window, div, prelude::*, px};
+use gpui::{Bounds, Div, MouseButton, MouseDownEvent, Pixels, Window, div, prelude::*, px};
 
-use crate::panes::Side;
+const BUTTONS_RIGHT: Pixels = px(90.);
+const BUTTONS_BOTTOM: Pixels = px(36.);
+const FULL_OVERLAP: Pixels = px(40.);
 
-const WINDOW_BUTTONS_HEIGHT: Pixels = px(30.);
+pub fn clearance(bounds: Bounds<Pixels>) -> Pixels {
+    if !cfg!(target_os = "macos") {
+        return Pixels::ZERO;
+    }
+    let overlap = bounds.right().min(BUTTONS_RIGHT) - bounds.left();
+    let height = (BUTTONS_BOTTOM - bounds.top()).clamp(Pixels::ZERO, BUTTONS_BOTTOM);
+    height * (overlap / FULL_OVERLAP).clamp(0., 1.)
+}
 
-pub fn clearance(side: Side) -> Pixels {
-    if cfg!(target_os = "macos") && side == Side::Left {
-        WINDOW_BUTTONS_HEIGHT
+pub fn inset(bounds: Bounds<Pixels>) -> Pixels {
+    if cfg!(target_os = "macos") {
+        (BUTTONS_RIGHT - bounds.left()).max(Pixels::ZERO)
     } else {
         Pixels::ZERO
     }

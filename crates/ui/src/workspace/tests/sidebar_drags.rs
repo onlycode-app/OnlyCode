@@ -9,7 +9,7 @@ fn moves_the_sidebar_to_the_other_side(cx: &mut TestAppContext) {
     let gap = island::MARGIN;
     let code = bounds("main-area", cx).size;
     let start = bounds("activity-bar", cx);
-    let sidebar = bounds("left-column", cx).size.width + start.size.width;
+    let sidebar = column(Side::Left, cx).unwrap().size.width + start.size.width;
     let grabbed = start.center();
     let right = point(px(900.), grabbed.y + px(30.));
     hold_at(grabbed, right, cx);
@@ -45,11 +45,12 @@ fn moves_the_sidebar_to_the_other_side(cx: &mut TestAppContext) {
     let below = bounds("active-activity-Git", cx).center() + point(px(0.), px(10.));
     hold("activity-Explorer", below, cx);
     release(below, cx);
+    rest(cx);
     assert!(top("activity-Explorer", cx) > top("active-activity-Git", cx));
 
     keys("secondary-b secondary-alt-b", cx);
     rest(cx);
-    assert!(!is_shown("right-column", cx) && !is_shown("left-column", cx));
+    assert!(column(Side::Right, cx).is_none() && column(Side::Left, cx).is_none());
     #[cfg(target_os = "macos")]
     assert!(bounds("active-tab-0", cx).left() > px(80.));
     cx.update(|_, cx| cx.set_reduce_motion(true));

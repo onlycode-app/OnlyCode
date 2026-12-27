@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Layout {
+pub struct SavedLayout {
     pub left: SavedColumn,
     pub right: SavedColumn,
     #[serde(default)]

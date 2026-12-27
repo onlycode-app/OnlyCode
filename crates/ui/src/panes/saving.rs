@@ -1,57 +1,40 @@
-use std::time::Instant;
-
 use gpui::px;
-use project::{Layout, SavedColumn, SavedPane};
+use project::{SavedColumn, SavedLayout, SavedPane};
 
-use super::{Panes, Side, column::Column, slot::Slot};
+use super::layout::{Column, Layout, Role, Side, Slot};
 use crate::pane::Pane;
 
-impl Panes {
-    pub fn save(&self) -> Layout {
-        Layout {
-            left: self.left.save(),
-            right: self.right.save(),
-            has_sidebar_on_right: self.sidebar_side() == Side::Right,
+impl Layout {
+    pub fn save(&self) -> SavedLayout {
+        let sidebar = self.column(Role::Sidebar).save();
+        let stack = self.column(Role::Stack).save();
+        let has_sidebar_on_right = self.side_of(Role::Sidebar) == Side::Right;
+        let (left, right) = if has_sidebar_on_right {
+            (stack, sidebar)
+        } else {
+            (sidebar, stack)
+        };
+        SavedLayout {
+            left,
+            right,
+            has_sidebar_on_right,
         }
     }
 
-    pub fn restore(&mut self, layout: &Layout) {
-        let has_sidebar_on_right = self.sidebar_side() == Side::Right;
-        if has_sidebar_on_right != layout.has_sidebar_on_right {
-            self.swap_sides(Instant::now());
+    pub fn restore(saved: &SavedLayout) -> Self {
+        let left = Column::restore(&saved.left);
+        let right = Column::restore(&saved.right);
+        if saved.has_sidebar_on_right {
+            Self::new(Side::Right, [right, left])
+        } else {
+            Self::new(Side::Left, [left, right])
         }
-        let mut missing = Pane::ALL.to_vec();
-        let mut left = self.left.emptied().restore(&layout.left, &mut missing);
-        let mut right = self.right.emptied().restore(&layout.right, &mut missing);
-        for pane in missing {
-            let column = if self.left.panes().any(|it| it == pane) {
-                &mut left
-            } else {
-                &mut right
-            };
-            column.slots.push(Slot::new(pane));
-        }
-        self.left = left;
-        self.right = right;
-        let sidebar = self.sidebar_side();
-        self.column_mut(sidebar).keep_one_open();
-        self.aim(Instant::now());
-        self.finish();
     }
 }
 
 impl Column {
-    fn emptied(&self) -> Self {
-        if self.is_tabbed {
-            Self::tabbed(&[])
-        } else {
-            Self::stacked(&[])
-        }
-    }
-
     fn save(&self) -> SavedColumn {
-        let slots = self.slots.iter().filter(|slot| !slot.is_leaving);
-        let panes = slots.map(|slot| SavedPane {
+        let panes = self.slots.iter().map(|slot| SavedPane {
             name: slot.pane.name().into(),
             is_open: slot.is_open,
             share: slot.share,
@@ -63,23 +46,15 @@ impl Column {
         }
     }
 
-    fn restore(self, saved: &SavedColumn, missing: &mut Vec<Pane>) -> Self {
-        let mut slots = Vec::new();
-        for saved in &saved.panes {
-            let known = missing.iter().position(|pane| pane.name() == saved.name);
-            if let Some(index) = known {
-                slots.push(Slot {
-                    is_open: saved.is_open,
-                    share: saved.share.clamp(0.01, 100.),
-                    ..Slot::new(missing.remove(index))
-                });
-            }
-        }
-        Self {
-            width: px(saved.width),
-            is_hidden: saved.is_hidden,
-            slots,
-            ..self
-        }
+    fn restore(saved: &SavedColumn) -> Self {
+        let slots = saved.panes.iter().filter_map(|saved| {
+            let pane = Pane::ALL.into_iter().find(|it| it.name() == saved.name)?;
+            Some(Slot {
+                pane,
+                is_open: saved.is_open,
+                share: saved.share,
+            })
+        });
+        Self::new(px(saved.width), saved.is_hidden, slots.collect())
     }
 }

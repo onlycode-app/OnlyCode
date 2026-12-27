@@ -1,8 +1,9 @@
 use gpui::{Div, FontWeight, Pixels, Stateful, div, prelude::*, px};
 
 use crate::{
-    dragging::{DraggedPane, LiftedPane},
+    dragging::{Dragged, LiftedPane},
     pane::Pane,
+    panes::solve::Item,
     scale::PADDING,
 };
 
@@ -22,7 +23,7 @@ impl Header {
             .id(pane.label())
             .debug_selector(|| format!("header-{}", pane.label()))
             .mt(self.clearance)
-            .on_drag(DraggedPane(pane), move |_, _, _, cx| {
+            .on_drag(Dragged::new(Item::Pane(pane)), move |_, _, _, cx| {
                 let title = pane.label().into();
                 cx.new(|_| LiftedPane { title, width })
             })

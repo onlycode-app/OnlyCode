@@ -30,7 +30,7 @@ fn reviews_changes_with_the_keyboard(cx: &mut TestAppContext) {
             && is_shown("check-1-Empty", cx)
             && is_shown("check-2-Empty", cx)
     );
-    let sidebar = cx.debug_bounds("left-column").unwrap();
+    let sidebar = column(Side::Left, cx).unwrap();
     assert_eq!(cx.debug_bounds("changes").unwrap(), sidebar);
     let row = cx.debug_bounds("change-0").unwrap();
     let field = cx.debug_bounds("commit-message").unwrap();
@@ -129,14 +129,17 @@ fn resizes_the_chats_and_the_changes(cx: &mut TestAppContext) {
     let cx = &mut window;
     stack_git_below_chats(cx);
     let bounds = |name, cx: &mut VisualTestContext| cx.debug_bounds(name).unwrap();
-    let sidebar = bounds("right-column", cx);
+    let sidebar = column(Side::Right, cx).unwrap();
     let is_near = |a: Pixels, b: Pixels| (a - b).abs() <= px(1.);
 
     let target = sidebar.top() + px(180.);
     drag_split_to(target, cx);
     assert!(is_near(bounds("resize-panes", cx).center().y, target));
     assert!(is_near(bounds("changes", cx).bottom(), sidebar.bottom()));
-    assert_eq!(bounds("right-column", cx).size.width, sidebar.size.width);
+    assert_eq!(
+        column(Side::Right, cx).unwrap().size.width,
+        sidebar.size.width
+    );
 
     let share = |cx: &mut VisualTestContext| {
         let chats = bounds("chat-sidebar", cx).size.height;
