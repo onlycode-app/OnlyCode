@@ -16,27 +16,32 @@ mod island;
 mod keymap;
 mod main_area;
 mod menu;
-mod mock_chats;
+mod menu_bar;
 mod motion;
 mod open_files;
 #[cfg(test)]
 mod painting;
+mod project_sheet;
+mod projects;
 mod reveal;
 mod review;
 mod settings;
+mod shortcut;
 mod sidebar;
 mod tab_bar;
 mod tab_characters;
 mod tab_folder;
+mod text_field;
 mod theme;
 mod tooltip;
 mod window_options;
 mod workspace;
 
-use std::path::PathBuf;
+use std::{io, path::PathBuf};
 
 use gpui::{App, AppContext, Focusable, QuitMode, TaskExt};
 use gpui_platform::application;
+use project::Library;
 use workspace::Workspace;
 
 pub fn run(folder: Option<PathBuf>) {
@@ -44,20 +49,27 @@ pub fn run(folder: Option<PathBuf>) {
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx| {
             motion::init(cx);
-            start(folder, cx);
+            start(folder, Library::of_user(), cx);
         });
 }
 
-fn start(folder: Option<PathBuf>, cx: &mut App) {
+fn start(folder: Option<PathBuf>, library: Option<Library>, cx: &mut App) {
     keymap::init(cx);
     file_icon::init(cx);
-    open_main_window(folder, cx);
+    let loading = projects::init(library, cx);
+    open_main_window(folder, loading, cx);
     cx.activate(true);
 }
 
-fn open_main_window(folder: Option<PathBuf>, cx: &mut App) {
+fn open_main_window(folder: Option<PathBuf>, loading: io::Result<()>, cx: &mut App) {
     cx.open_window(window_options::main_window(), |window, cx| {
-        let workspace = cx.new(|cx| Workspace::new(folder, cx));
+        let workspace = cx.new(|cx| {
+            let mut workspace = Workspace::new(folder, cx);
+            if let Err(error) = loading {
+                workspace.error = Some(error.to_string());
+            }
+            workspace
+        });
         workspace.focus_handle(cx).focus(window, cx);
         workspace
     })

@@ -56,7 +56,7 @@ pub fn render(
             .on_scroll(cx.listener(|this, _, _, cx| this.reset_full_name(cx)))
             .mr(MARGIN)
             .pb_4()
-            .child(render_header(project.name(), workspace, cx))
+            .child(render_header(project.name().to_owned(), workspace, cx))
             .child(content)
             .child(render_resize_handle(cx)),
     )

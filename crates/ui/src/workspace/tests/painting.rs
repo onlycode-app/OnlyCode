@@ -39,7 +39,7 @@ fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
     fs::write(folder.path().join("README.md"), "edited").unwrap();
     let mut app = PaintedApp::new();
     app.cx
-        .update(|cx| crate::start(Some(folder.path().into()), cx));
+        .update(|cx| crate::start(Some(folder.path().into()), None, cx));
     app.cx.run_until_parked();
     let window = app.cx.update(|cx| cx.windows()[0].downcast().unwrap());
 
@@ -63,7 +63,7 @@ fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
     let workspace = app.cx.update(|cx| window.entity(cx).unwrap());
     app.update(window.into(), |_, cx| {
         workspace.update(cx, |workspace, cx| {
-            let path = workspace.project.as_ref().unwrap().root().join("README.md");
+            let path = workspace.project.as_ref().unwrap().folders()[0].join("README.md");
             workspace.open_diff(&path, Start::First, cx);
         });
     });
@@ -76,7 +76,7 @@ fn shows_icons_from_their_first_frame() {
     let folder = sample_folder();
     let mut app = PaintedApp::new();
     app.cx
-        .update(|cx| crate::start(Some(folder.path().into()), cx));
+        .update(|cx| crate::start(Some(folder.path().into()), None, cx));
     app.cx.run_until_parked();
     let window = app.cx.update(|cx| cx.windows()[0].downcast().unwrap());
     assert_eq!(app.paint(window.into()).image_count, 2);

@@ -32,7 +32,7 @@ fn folds_wraps_and_resizes_the_code(cx: &mut TestAppContext) {
     assert!(!is_shown("old-fold-1", cx));
     keys("f7", cx);
 
-    cx.simulate_resize(size(px(1000.), px(600.)));
+    resize(1000., cx);
     draw(cx);
     assert!(top("new-line-61", cx) - top("new-line-60", cx) > wrapped);
     toggle_wrap(cx);
@@ -54,7 +54,7 @@ fn folds_wraps_and_resizes_the_code(cx: &mut TestAppContext) {
     let height = |cx: &mut VisualTestContext| top("line-61", cx) - top("line-60", cx);
     let wrapped = height(cx);
     assert!(wrapped > px(20.));
-    cx.simulate_resize(size(px(800.), px(600.)));
+    resize(800., cx);
     draw(cx);
     assert!(height(cx) > wrapped);
     scroll("line-60", 0., -10_000., cx);

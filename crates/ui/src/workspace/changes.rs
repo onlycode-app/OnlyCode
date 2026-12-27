@@ -1,4 +1,4 @@
-use std::{path::Path, time::Duration};
+use std::{path::PathBuf, time::Duration};
 
 use gpui::{Context, Task, prelude::*};
 use project::Changes;
@@ -27,8 +27,8 @@ impl Workspace {
             return Task::ready(());
         };
         self.refresh_diff(cx);
-        let root = project.root().to_path_buf();
-        let changes = cx.background_spawn(async move { Changes::read(&root) });
+        let folders = project.folders().to_vec();
+        let changes = cx.background_spawn(async move { Changes::read(&folders) });
         cx.spawn(async move |this, cx| {
             let changes = changes.await;
             let review = this.update(cx, |this, cx| this.show_changes(changes, cx));
@@ -39,7 +39,7 @@ impl Workspace {
     }
 
     fn show_changes(&mut self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {
-        if !self.shows_root(changes.root()) {
+        if !self.shows(changes.folders()) {
             return Task::ready(());
         }
         let review = self.refresh_review(changes.clone(), cx);
@@ -52,14 +52,14 @@ impl Workspace {
     }
 
     fn refresh_review(&self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {
-        let root = changes.root().to_path_buf();
+        let folders: Vec<PathBuf> = changes.folders().cloned().collect();
         let last = self.review.read(cx).files.clone();
         let whitespace = settings::get(cx).whitespace;
         let files = cx.background_spawn(async move { changes.read_files(whitespace, &last) });
         cx.spawn(async move |this, cx| {
             let files = files.await;
             this.update(cx, |this, cx| {
-                if this.shows_root(&root) {
+                if this.shows(folders.iter()) {
                     this.review
                         .update(cx, |review, cx| review.set_files(files, cx));
                 }
@@ -68,8 +68,8 @@ impl Workspace {
         })
     }
 
-    fn shows_root(&self, root: &Path) -> bool {
+    fn shows<'a>(&self, folders: impl Iterator<Item = &'a PathBuf>) -> bool {
         let project = self.project.as_ref();
-        project.is_some_and(|project| project.root() == root)
+        project.is_some_and(|project| folders.eq(project.folders()))
     }
 }

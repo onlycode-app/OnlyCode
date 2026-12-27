@@ -1,4 +1,4 @@
-use gpui::{Rgba, rgb};
+use gpui::{Rgba, rgb, rgba};
 use highlight::Token;
 use project::{ChangeKind, Status};
 
@@ -8,6 +8,14 @@ pub fn background() -> Rgba {
 
 pub fn sidebar() -> Rgba {
     rgb(0x1f2430)
+}
+
+pub fn raised() -> Rgba {
+    rgb(0x242a38)
+}
+
+pub fn scrim() -> Rgba {
+    rgba(0x0a0c128c)
 }
 
 pub fn border() -> Rgba {

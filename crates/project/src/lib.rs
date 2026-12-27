@@ -3,8 +3,10 @@ mod changes;
 mod committed;
 mod diff;
 mod directory;
+mod draft;
 mod file;
 mod git;
+mod library;
 mod revert;
 
 use std::{
@@ -16,35 +18,56 @@ pub use changed_file::ChangedFile;
 pub use changes::{Changes, Status};
 pub use diff::{ChangeKind, FileDiff, HiddenDifference, Hunk, HunkSide, Version, Whitespace};
 pub use directory::Entry;
+pub use draft::Draft;
 pub use file::File;
+pub use library::{Chat, Library, SavedProject};
 pub use revert::Revert;
 
 pub struct Project {
-    root: PathBuf,
+    name: String,
+    folders: Vec<PathBuf>,
     entries: Vec<Entry>,
     changes: Changes,
 }
 
 impl Project {
     pub fn open(path: &Path) -> io::Result<Self> {
-        let root = path
-            .canonicalize()
-            .map_err(|error| directory::cannot_read(path, error))?;
-        let entries = directory::read(&root, 0)?;
+        let folder = directory::locate(path)?;
+        Self::open_folders(directory::name(&folder), vec![folder])
+    }
+
+    pub fn open_saved(saved: &SavedProject) -> io::Result<Self> {
+        let folders = saved.folders.iter().map(|path| directory::locate(path));
+        Self::open_folders(saved.name.clone(), folders.collect::<io::Result<_>>()?)
+    }
+
+    fn open_folders(name: String, folders: Vec<PathBuf>) -> io::Result<Self> {
         Ok(Self {
-            root,
-            entries,
+            entries: directory::read_all(&folders)?,
+            name,
+            folders,
             changes: Changes::default(),
         })
     }
 
-    pub fn name(&self) -> String {
-        let name = self.root.file_name().unwrap_or(self.root.as_os_str());
-        name.to_string_lossy().into_owned()
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
-    pub fn root(&self) -> &Path {
-        &self.root
+    pub fn folders(&self) -> &[PathBuf] {
+        &self.folders
+    }
+
+    pub fn relative<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+        let folder = self
+            .folders
+            .iter()
+            .find(|folder| path.starts_with(folder))?;
+        let shown_from = match folder.parent() {
+            Some(parent) if self.folders.len() > 1 => parent,
+            _ => folder,
+        };
+        path.strip_prefix(shown_from).ok()
     }
 
     pub fn status(&self, path: &Path) -> Option<Status> {
@@ -52,7 +75,7 @@ impl Project {
     }
 
     pub fn update_changes(&mut self, changes: Changes) -> bool {
-        let is_new = changes.root() == self.root && changes != self.changes;
+        let is_new = changes.folders().eq(&self.folders) && changes != self.changes;
         if is_new {
             self.changes = changes;
         }

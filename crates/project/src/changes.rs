@@ -24,7 +24,10 @@ pub enum Status {
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct Changes {
+pub struct Changes(Vec<FolderChanges>);
+
+#[derive(Clone, PartialEq, Eq)]
+struct FolderChanges {
     root: PathBuf,
     head: Option<String>,
     files: BTreeMap<PathBuf, Status>,
@@ -32,7 +35,28 @@ pub struct Changes {
 }
 
 impl Changes {
-    pub fn read(root: &Path) -> Self {
+    pub fn read(folders: &[PathBuf]) -> Self {
+        Self(folders.iter().map(|it| FolderChanges::read(it)).collect())
+    }
+
+    pub fn folders(&self) -> impl Iterator<Item = &PathBuf> {
+        self.0.iter().map(|changes| &changes.root)
+    }
+
+    pub fn status(&self, path: &Path) -> Option<Status> {
+        self.0.iter().find_map(|changes| changes.status(path))
+    }
+
+    pub fn read_files(&self, whitespace: Whitespace, last: &[ChangedFile]) -> Vec<ChangedFile> {
+        let folders = self.0.iter();
+        folders
+            .flat_map(|changes| changes.read_files(whitespace, last))
+            .collect()
+    }
+}
+
+impl FolderChanges {
+    fn read(root: &Path) -> Self {
         let mut changes = Self {
             root: root.to_path_buf(),
             head: read_head(root),
@@ -47,15 +71,11 @@ impl Changes {
         changes
     }
 
-    pub fn root(&self) -> &Path {
-        &self.root
-    }
-
-    pub fn status(&self, path: &Path) -> Option<Status> {
+    fn status(&self, path: &Path) -> Option<Status> {
         self.statuses.get(path).copied()
     }
 
-    pub fn read_files(&self, whitespace: Whitespace, last: &[ChangedFile]) -> Vec<ChangedFile> {
+    fn read_files(&self, whitespace: Whitespace, last: &[ChangedFile]) -> Vec<ChangedFile> {
         let files = self.files.iter();
         files
             .map(|(path, status)| {

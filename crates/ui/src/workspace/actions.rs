@@ -14,6 +14,7 @@ impl Workspace {
         let root = self.handle_panel_actions(root, cx);
         let root = self.handle_setting_actions(root, cx);
         let root = self.handle_saving_actions(root, cx);
+        let root = self.handle_opening_actions(root, cx);
         let Some(diff) = &self.open_diff else {
             return self.handle_editing_actions(root, cx);
         };
@@ -29,6 +30,15 @@ impl Workspace {
         } else {
             root
         }
+    }
+
+    fn handle_opening_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
+        root.on_action(cx.listener(Self::draft_project))
+            .on_action(cx.listener(Self::choose_folder))
+            .on_action(cx.listener(Self::use_icon_pack))
+            .on_action(cx.listener(Self::close_shown_item))
+            .on_action(cx.listener(Self::next_tab))
+            .on_action(cx.listener(Self::previous_tab))
     }
 
     fn handle_panel_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
@@ -126,6 +136,9 @@ impl Workspace {
     fn dismiss(&mut self, cx: &mut Context<Self>) {
         self.dismiss_full_name(cx);
         self.hide_notice(cx);
+        if let Some(menu_bar) = &self.menu_bar {
+            menu_bar.update(cx, |bar, cx| bar.close(cx));
+        }
         self.update_diff(cx, |diff, cx| {
             diff.close_menu(cx);
         });

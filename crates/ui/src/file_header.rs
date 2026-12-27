@@ -53,8 +53,8 @@ pub fn render_diff(
 }
 
 fn render(path: &Path, workspace: &Workspace) -> Div {
-    let root = workspace.project.as_ref().map(|project| project.root());
-    let relative = root.and_then(|root| path.strip_prefix(root).ok());
+    let project = workspace.project.as_ref();
+    let relative = project.and_then(|project| project.relative(path));
     let has_tabs = !workspace.open_files.views().is_empty();
     let is_under_buttons = !has_tabs && workspace.is_under_window_buttons();
     div()
