@@ -38,17 +38,11 @@ impl Workspace {
         })
     }
 
-    fn show_changes(&mut self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {
+    fn show_changes(&self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {
         if !self.shows(changes.folders()) {
             return Task::ready(());
         }
-        let review = self.refresh_review(changes.clone(), cx);
-        if let Some(project) = &mut self.project
-            && project.update_changes(changes)
-        {
-            cx.notify();
-        }
-        review
+        self.refresh_review(changes, cx)
     }
 
     fn refresh_review(&self, changes: Changes, cx: &mut Context<Self>) -> Task<()> {

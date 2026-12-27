@@ -104,8 +104,6 @@ fn opens_several_folders_as_one_project() {
     let files = changes.read_files(Whitespace::Compared, &[]);
     let edited = web.path().canonicalize().unwrap().join("a.txt");
     assert!(files.iter().any(|file| file.path == edited));
-    assert!(project.update_changes(changes));
-    assert_eq!(project.status(&edited), Some(Status::Modified));
     let shown = Path::new(&web_name).join("a.txt");
     assert_eq!(project.relative(&edited), Some(shown.as_path()));
     assert_eq!(project.relative(Path::new("/elsewhere")), None);

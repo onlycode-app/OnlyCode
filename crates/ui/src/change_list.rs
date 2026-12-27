@@ -125,7 +125,7 @@ fn render_name(file: &ChangedFile, workspace: &Workspace, cx: &Context<Workspace
     let color = if file.is_deleted {
         theme::line_number_on_change()
     } else {
-        theme::status(file.status)
+        theme::text()
     };
     let name = file.path.file_name().unwrap_or_default().to_string_lossy();
     div()

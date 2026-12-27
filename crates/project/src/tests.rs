@@ -36,11 +36,11 @@ fn try_git(folder: &TempDir, arguments: &[&str]) -> bool {
     command.args(arguments).output().unwrap().status.success()
 }
 
-fn statuses(project: &mut Project) -> Vec<(&str, Option<Status>)> {
-    project.update_changes(Changes::read(project.folders()));
-    let entries = project.entries().iter();
-    entries
-        .map(|entry| (entry.name.as_str(), project.status(&entry.path)))
+fn changed_files(project: &Project) -> Vec<String> {
+    let files = Changes::read(project.folders()).read_files(Whitespace::Compared, &[]);
+    let files = files.iter().map(|file| project.relative(&file.path));
+    files
+        .map(|path| path.unwrap().to_string_lossy().replace('\\', "/"))
         .collect()
 }
 
@@ -146,36 +146,24 @@ fn reports_what_it_cannot_read() {
 fn reports_git_changes() {
     let folder = sample_folder();
     let write = |file: &str, text: &str| fs::write(folder.path().join(file), text).unwrap();
-    let mut outside = Project::open(folder.path()).unwrap();
-    assert!(statuses(&mut outside).iter().all(|(_, s)| s.is_none()));
+    let project = Project::open(folder.path()).unwrap();
+    assert!(changed_files(&project).is_empty());
+    write(".gitignore", ".DS_Store\nB.txt\n");
 
     git(&folder, &["init"]);
-    git(&folder, &["add", "a.txt", "src"]);
+    git(&folder, &["add", "."]);
     git(&folder, &["commit", "-m", "first"]);
-    let mut project = Project::open(folder.path()).unwrap();
-    project.toggle_directory(0).unwrap();
-    let clean = [
-        ("src", None),
-        ("ui", None),
-        ("main.rs", None),
-        ("a.txt", None),
-    ];
-    assert_eq!(statuses(&mut project), clean);
-    assert!(!project.update_changes(Changes::read(project.folders())));
+    assert!(changed_files(&project).is_empty());
 
     write("src/new.rs", "");
     git(&folder, &["add", "src/new.rs"]);
     write("src/new.rs", "edited");
     fs::remove_file(folder.path().join("src/ui/mod.rs")).unwrap();
-    let mut source = Project::open(&folder.path().join("src")).unwrap();
-    let expected = [
-        ("ui", Some(Status::Modified)),
-        ("main.rs", None),
-        ("new.rs", Some(Status::Added)),
-    ];
-    assert_eq!(statuses(&mut source), expected);
-    assert!(!project.update_changes(Changes::read(source.folders())));
-    assert_eq!(statuses(&mut project)[0], ("src", Some(Status::Modified)));
+    write("a.txt", "edited");
+    let source = Project::open(&folder.path().join("src")).unwrap();
+    assert_eq!(changed_files(&source), ["new.rs", "ui/mod.rs"]);
+    let changed = ["a.txt", "src/new.rs", "src/ui/mod.rs"];
+    assert_eq!(changed_files(&project), changed);
 
     git(&folder, &["commit", "-am", "second"]);
     git(&folder, &["checkout", "-b", "other"]);
@@ -189,9 +177,5 @@ fn reports_git_changes() {
     git(&folder, &["add", "both.txt"]);
     git(&folder, &["commit", "-am", "main"]);
     assert!(!try_git(&folder, &["merge", "other"]));
-    let conflict = ("a.txt", Some(Status::Conflicted));
-    assert_eq!(statuses(&mut project)[3], conflict);
-    let added_twice = project.folders()[0].join("both.txt");
-    let changes = Changes::read(project.folders());
-    assert_eq!(changes.status(&added_twice), Some(Status::Conflicted));
+    assert_eq!(changed_files(&project), ["a.txt", "both.txt"]);
 }

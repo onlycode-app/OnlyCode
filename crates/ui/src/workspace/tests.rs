@@ -130,23 +130,6 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     git(&repository, &["add", "README.md", "app"]);
     cx.simulate_keystrokes(keymap::OPEN_FOLDER);
     choose(&repository, cx);
-    assert!(cx.debug_bounds("status-0-Added").is_some());
-    assert!(cx.debug_bounds("status-1-Added").is_some());
-    click("entry-0", cx);
-    assert!(cx.debug_bounds("status-0-Added").is_some());
-    click("entry-0", cx);
-
-    commit(&repository);
-    refresh_changes(cx);
-    assert!(cx.debug_bounds("status-0-Added").is_none());
-    assert!(cx.debug_bounds("status-1-Added").is_none());
-
-    fs::write(repository.path().join("README.md"), "edited").unwrap();
-    fs::write(repository.path().join("app/main.rs"), "edited").unwrap();
-    refresh_changes(cx);
-    assert!(cx.debug_bounds("status-1-Modified").is_some());
-    assert!(cx.debug_bounds("status-0-Modified").is_some());
-
     assert!(cx.debug_bounds("file-view").is_none());
     click("entry-1", cx);
     assert!(cx.debug_bounds("file-view").is_some());

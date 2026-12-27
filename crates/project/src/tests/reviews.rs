@@ -4,7 +4,7 @@ fn read(folder: &TempDir, last: &[ChangedFile]) -> Vec<ChangedFile> {
     Changes::read(&[folder.path().canonicalize().unwrap()]).read_files(Whitespace::Compared, last)
 }
 
-fn describe(files: &[ChangedFile]) -> Vec<(String, Status, bool, usize)> {
+fn describe(files: &[ChangedFile]) -> Vec<(String, bool, usize)> {
     let files = files.iter().map(|file| {
         let name = file
             .path
@@ -12,7 +12,7 @@ fn describe(files: &[ChangedFile]) -> Vec<(String, Status, bool, usize)> {
             .unwrap()
             .to_string_lossy()
             .into_owned();
-        (name, file.status, file.is_deleted, file.changes.len())
+        (name, file.is_deleted, file.changes.len())
     });
     files.collect()
 }
@@ -34,24 +34,20 @@ fn lists_every_changed_file_with_its_changes() {
     fs::remove_file(folder.path().join("B.txt")).unwrap();
     let files = read(&folder, &[]);
     let expected = [
-        ("B.txt", Status::Modified, true, 1),
-        (".DS_Store", Status::Added, false, 1),
-        ("a.txt", Status::Modified, false, 2),
-        ("main.rs", Status::Modified, false, 1),
-        ("mod.rs", Status::Added, false, 1),
+        ("B.txt", true, 1),
+        (".DS_Store", false, 1),
+        ("a.txt", false, 2),
+        ("main.rs", false, 1),
+        ("mod.rs", false, 1),
     ]
-    .map(|(name, status, is_deleted, count)| (name.to_owned(), status, is_deleted, count));
+    .map(|(name, is_deleted, count)| (name.to_owned(), is_deleted, count));
     let mut described = describe(&files);
     described.sort_by_key(|file| expected.iter().position(|it| it == file));
     assert_eq!(described, expected);
 
     let mut project = Project::open(folder.path()).unwrap();
     project.toggle_directory(0).unwrap();
-    assert!(
-        !statuses(&mut project)
-            .iter()
-            .any(|(name, _)| *name == "mod.rs")
-    );
+    assert!(!names(&project).iter().any(|(name, _)| *name == "mod.rs"));
 
     let find = |files: &[ChangedFile]| {
         let mut files = files.iter();

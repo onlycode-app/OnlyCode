@@ -1,5 +1,4 @@
 use gpui::{Context, Pixels, SharedString, Window, deferred, div, prelude::*, px, rems};
-use project::Status;
 
 use crate::{
     entry_list::ROW_HEIGHT,
@@ -11,23 +10,18 @@ use crate::{
 const FONT_SIZE: gpui::Rems = rems(0.875);
 const FULL_NAME_INSET: Pixels = px(4.);
 
-pub fn render(index: usize, name: &str, status: Option<Status>) -> impl IntoElement + use<> {
+pub fn render(index: usize, name: &str) -> impl IntoElement + use<> {
     div()
         .debug_selector(|| format!("name-{index}"))
         .flex_1()
         .min_w_0()
         .truncate()
-        .when_some(status, |name, status| {
-            name.debug_selector(|| format!("status-{index}-{status:?}"))
-                .text_color(theme::status(status))
-        })
         .child(name.to_owned())
 }
 
 pub fn render_full(
     index: usize,
     name: &str,
-    status: Option<Status>,
     max_width: Pixels,
     cx: &mut Context<Workspace>,
 ) -> impl IntoElement + use<> {
@@ -53,7 +47,7 @@ pub fn render_full(
             this.hover_name(index, Part::Label, *is_hovered, window, cx);
         }))
         .on_click(cx.listener(move |this, _, _, cx| this.open_entry(index, cx)))
-        .text_color(status.map_or(theme::text(), theme::status))
+        .text_color(theme::text())
         .child(div().min_w_0().truncate().child(name.to_owned()));
     deferred(label)
 }

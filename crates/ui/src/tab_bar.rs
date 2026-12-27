@@ -2,8 +2,6 @@ use std::path::Path;
 
 use gpui::{ClickEvent, Context, Div, Pixels, Stateful, div, prelude::*, px};
 
-use project::Status;
-
 use crate::{
     file_header::WINDOW_BUTTONS_WIDTH, file_view::FileView, icon, tab_folder, theme,
     workspace::Workspace,
@@ -17,12 +15,10 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
     let files = &workspace.open_files;
     let shows_file = workspace.open_diff.is_none();
     let views = files.views();
-    let project = workspace.project.as_ref();
     let tabs = views.iter().enumerate().map(|(index, view)| {
         let is_active = shows_file && index == files.active_index();
-        let status = project.and_then(|project| project.status(&view.file.path));
         render_tab(index, is_active, cx)
-            .child(render_name(&view.file.path, status, views))
+            .child(render_name(&view.file.path, views))
             .children((!view.file.is_saved()).then(|| render_unsaved(index)))
             .child(render_close(index, cx))
     });
@@ -77,7 +73,7 @@ fn render_tab(index: usize, is_active: bool, cx: &mut Context<Workspace>) -> Sta
         }))
 }
 
-fn render_name(path: &Path, status: Option<Status>, views: &[FileView]) -> Div {
+fn render_name(path: &Path, views: &[FileView]) -> Div {
     let open = views.iter().map(|view| view.file.path.as_path());
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let folder = tab_folder::find(path, open).map(|folder| folder.display().to_string());
@@ -85,15 +81,7 @@ fn render_name(path: &Path, status: Option<Status>, views: &[FileView]) -> Div {
         .flex()
         .gap_2()
         .max_w(MAX_NAME_WIDTH)
-        .child(
-            div()
-                .min_w_0()
-                .truncate()
-                .when_some(status, |name, status| {
-                    name.text_color(theme::status(status))
-                })
-                .child(name.into_owned()),
-        )
+        .child(div().min_w_0().truncate().child(name.into_owned()))
         .children(folder.map(render_folder))
 }
 

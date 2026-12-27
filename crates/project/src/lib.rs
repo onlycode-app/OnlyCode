@@ -15,7 +15,7 @@ use std::{
 };
 
 pub use changed_file::ChangedFile;
-pub use changes::{Changes, Status};
+pub use changes::Changes;
 pub use diff::{ChangeKind, FileDiff, HiddenDifference, Hunk, HunkSide, Version, Whitespace};
 pub use directory::Entry;
 pub use draft::Draft;
@@ -27,7 +27,6 @@ pub struct Project {
     name: String,
     folders: Vec<PathBuf>,
     entries: Vec<Entry>,
-    changes: Changes,
 }
 
 impl Project {
@@ -46,7 +45,6 @@ impl Project {
             entries: directory::read_all(&folders)?,
             name,
             folders,
-            changes: Changes::default(),
         })
     }
 
@@ -68,18 +66,6 @@ impl Project {
             _ => folder,
         };
         path.strip_prefix(shown_from).ok()
-    }
-
-    pub fn status(&self, path: &Path) -> Option<Status> {
-        self.changes.status(path)
-    }
-
-    pub fn update_changes(&mut self, changes: Changes) -> bool {
-        let is_new = changes.folders().eq(&self.folders) && changes != self.changes;
-        if is_new {
-            self.changes = changes;
-        }
-        is_new
     }
 
     pub fn entries(&self) -> &[Entry] {

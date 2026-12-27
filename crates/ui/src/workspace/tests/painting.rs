@@ -2,8 +2,6 @@ use std::f32::consts::FRAC_PI_2;
 
 use gpui::{AnyWindowHandle, WindowHandle};
 
-use project::Status;
-
 use super::*;
 use crate::painting::{PaintedApp, Painting, Sprite};
 
@@ -32,7 +30,7 @@ fn turned(painting: &Painting, turn: f32) -> usize {
 }
 
 #[test]
-fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
+fn turns_chevrons_and_numbers_lines() {
     let folder = sample_folder();
     fs::write(folder.path().join("app/main.rs"), "a\n".repeat(10)).unwrap();
     commit(&folder);
@@ -53,12 +51,6 @@ fn turns_chevrons_numbers_lines_and_colors_edited_tabs() {
     let painting = open(1, window, &mut app);
     let digits = painting.sprites_of(theme::line_number());
     assert_eq!(digits.len(), "1234567891011".len());
-
-    let edited = theme::status(Status::Modified);
-    let name = "README.md".len();
-    assert_eq!(painting.sprites_of(edited).len(), name);
-    let painting = open(2, window, &mut app);
-    assert_eq!(painting.sprites_of(edited).len(), 2 * name);
 
     let workspace = app.cx.update(|cx| window.entity(cx).unwrap());
     app.update(window.into(), |_, cx| {
