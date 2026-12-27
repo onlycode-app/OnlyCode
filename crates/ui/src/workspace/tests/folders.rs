@@ -92,7 +92,6 @@ fn keeps_the_last_row_at_the_bottom_while_closing(cx: &mut TestAppContext) {
 fn scrolls_back_to_the_top_of_a_new_folder(cx: &mut TestAppContext) {
     let (_workspace, mut window) = open_window(None, cx);
     let cx = &mut window;
-    use_icon_pack("file-icons", cx);
     let long_folder = tempfile::tempdir().unwrap();
     fs::create_dir(long_folder.path().join(".vscode")).unwrap();
     for index in 0..500 {
@@ -100,7 +99,7 @@ fn scrolls_back_to_the_top_of_a_new_folder(cx: &mut TestAppContext) {
     }
     cx.simulate_keystrokes(keymap::OPEN_FOLDER);
     choose(&long_folder, cx);
-    assert!(cx.debug_bounds("icon-vs").is_some());
+    assert!(cx.debug_bounds("icon-folder-vscode").is_some());
     let position = cx.debug_bounds("entry-0").unwrap().center();
     cx.simulate_event(ScrollEvent {
         position,

@@ -33,8 +33,7 @@ use project::{Project, Revert};
 use crate::{
     chat_sidebar,
     diff_view::{DiffView, Folding, Start},
-    file_icon, island, main_area,
-    menu::UseIconPack,
+    island, main_area,
     menu_bar::MenuBar,
     open_files::OpenFiles,
     project_sheet::ProjectSheet,
@@ -117,11 +116,6 @@ impl Workspace {
     fn show_result<E: Display>(&mut self, result: Result<(), E>, cx: &mut Context<Self>) {
         self.error = result.err().map(|error| error.to_string());
         cx.notify();
-    }
-
-    fn use_icon_pack(&mut self, pack: &UseIconPack, _: &mut Window, cx: &mut Context<Self>) {
-        let result = file_icon::use_pack(&pack.name, cx);
-        self.show_result(result, cx);
     }
 }
 

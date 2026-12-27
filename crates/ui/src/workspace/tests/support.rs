@@ -1,7 +1,5 @@
 mod diffs;
 
-use gpui::OwnedMenuItem;
-
 use super::*;
 pub use diffs::*;
 
@@ -97,25 +95,6 @@ pub fn sidebar_width(cx: &mut VisualTestContext) -> Pixels {
 pub fn choose(folder: &TempDir, cx: &mut VisualTestContext) {
     cx.simulate_path_prompt_response(|_| Some(vec![folder.path().into()]));
     cx.run_until_parked();
-}
-
-pub fn use_icon_pack(name: &str, cx: &mut VisualTestContext) {
-    let name = name.to_owned();
-    cx.dispatch_action(menu::UseIconPack { name });
-    cx.run_until_parked();
-}
-
-pub fn checked_icon_packs(cx: &mut VisualTestContext) -> Vec<String> {
-    let menus = cx.update(|_, cx| cx.get_menus()).unwrap();
-    let view = menus.into_iter().find(|menu| menu.name == "View").unwrap();
-    let Some(OwnedMenuItem::Submenu(packs)) = view.items.into_iter().next() else {
-        return Vec::new();
-    };
-    let items = packs.items.into_iter().filter_map(|item| match item {
-        OwnedMenuItem::Action { name, checked, .. } => checked.then_some(name),
-        _ => None,
-    });
-    items.collect()
 }
 
 pub fn names(workspace: &Entity<Workspace>, cx: &VisualTestContext) -> Vec<String> {

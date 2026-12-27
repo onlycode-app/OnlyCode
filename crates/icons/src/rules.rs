@@ -1,25 +1,33 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, ffi::OsStr, path::Path};
 
 use crate::manifest::Rule;
 
 const SUFFIX_STARTS: [char; 3] = ['.', '-', '_'];
 
 pub struct Rules {
+    rules: Vec<Rule>,
     names: HashMap<String, usize>,
     prefixes: HashMap<String, usize>,
     suffixes: HashMap<String, usize>,
 }
 
 impl Rules {
-    pub fn new(rules: &[Rule]) -> Self {
+    pub fn new(rules: Vec<Rule>) -> Self {
         Self {
-            names: index(rules, |rule| &rule.names),
-            prefixes: index(rules, |rule| &rule.prefixes),
-            suffixes: index(rules, |rule| &rule.suffixes),
+            names: index(&rules, |rule| &rule.names),
+            prefixes: index(&rules, |rule| &rule.prefixes),
+            suffixes: index(&rules, |rule| &rule.suffixes),
+            rules,
         }
     }
 
-    pub fn find(&self, parent: &str, name: &str) -> Option<usize> {
+    pub fn find(&self, path: &Path) -> Option<&Rule> {
+        let parent = lowercase(path.parent().and_then(Path::file_name));
+        let index = self.find_index(&parent, &lowercase(path.file_name()))?;
+        Some(&self.rules[index])
+    }
+
+    fn find_index(&self, parent: &str, name: &str) -> Option<usize> {
         find_key(&self.names, parent, name)
             .or_else(|| self.find_prefix(parent, name))
             .or_else(|| self.find_suffix(parent, name))
@@ -34,6 +42,10 @@ impl Rules {
         let mut starts = name.match_indices(SUFFIX_STARTS);
         starts.find_map(|(start, _)| find_key(&self.suffixes, parent, &name[start..]))
     }
+}
+
+fn lowercase(name: Option<&OsStr>) -> String {
+    name.unwrap_or_default().to_string_lossy().to_lowercase()
 }
 
 fn find_key(keys: &HashMap<String, usize>, parent: &str, key: &str) -> Option<usize> {

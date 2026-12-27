@@ -13,9 +13,10 @@ use crate::{
     workspace::{OpenChat, Workspace},
 };
 
-const FOLDER: &[u8] = include_bytes!("../../../../assets/icons/interface/folder.svg");
-const OPEN_FOLDER: &[u8] = include_bytes!("../../../../assets/icons/interface/folder-open.svg");
-const PLUS: &[u8] = include_bytes!("../../../../assets/icons/interface/plus.svg");
+const FOLDER: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/folder.svg");
+const OPEN_FOLDER: &[u8] =
+    include_bytes!("../../../../assets/icons/interface/svgs/folder-open.svg");
+const PLUS: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/plus.svg");
 const HIDDEN: Pixels = px(0.5);
 
 pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Stateful<Div> {

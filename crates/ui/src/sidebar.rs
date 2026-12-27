@@ -17,8 +17,8 @@ pub const PADDING: Pixels = px(20.);
 pub const ROW_MARGIN: Pixels = px(8.);
 pub const ROW_PADDING: Pixels = px(12.);
 
-const FOLDER: &[u8] = include_bytes!("../../../assets/icons/interface/folder.svg");
-const COMPARE: &[u8] = include_bytes!("../../../assets/icons/interface/git-compare.svg");
+const FOLDER: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/folder.svg");
+const COMPARE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/git-compare.svg");
 
 pub struct ResizeSidebar;
 

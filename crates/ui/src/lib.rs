@@ -56,6 +56,7 @@ pub fn run(folder: Option<PathBuf>) {
 fn start(folder: Option<PathBuf>, library: Option<Library>, cx: &mut App) {
     keymap::init(cx);
     file_icon::init(cx);
+    menu::update(cx);
     let loading = projects::init(library, cx);
     open_main_window(folder, loading, cx);
     cx.activate(true);

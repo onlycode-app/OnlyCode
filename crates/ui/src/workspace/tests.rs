@@ -49,25 +49,13 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     let file_icon = cx.debug_bounds("icon-readme").unwrap();
     assert_eq!(file_icon.left(), folder_icon.left());
     assert_eq!(file_icon.size, folder_icon.size);
+    assert_eq!(file_icon.size.width, crate::file_icon::SIZE);
     click("entry-0", cx);
     assert!(cx.debug_bounds("icon-folder-app-open").is_some());
     click("entry-0", cx);
     assert!(cx.debug_bounds("icon-chevron").is_none());
     assert!(cx.debug_bounds("icon-folder-open").is_none());
 
-    use_icon_pack("plain", cx);
-    let [folder_icon, file_icon] =
-        ["icon-folder", "icon-file"].map(|icon| cx.debug_bounds(icon).unwrap());
-    assert_eq!(file_icon.left(), folder_icon.left());
-    assert_eq!(file_icon.size, folder_icon.size);
-    assert_eq!(file_icon.size.width, file_icon::SIZE);
-    assert!(cx.debug_bounds("icon-readme").is_none());
-    assert_eq!(checked_icon_packs(cx), ["plain"]);
-    use_icon_pack("missing", cx);
-    assert!(error(&workspace, cx).is_some());
-    use_icon_pack("file-icons", cx);
-    assert_eq!(error(&workspace, cx), None);
-    assert!(cx.debug_bounds("icon-book").is_some());
     let window_width = cx.update(|window, _| window.viewport_size().width);
     assert_eq!(
         cx.debug_bounds("entry-0").unwrap().right(),
@@ -108,9 +96,8 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
 
     click("entry-0", cx);
     assert_eq!(names(&workspace, cx), ["app", "main.rs", "README.md"]);
-    assert!(cx.debug_bounds("icon-folder").is_none());
-    assert!(cx.debug_bounds("icon-folder-open").is_some());
-    let icon = cx.debug_bounds("icon-folder-open").unwrap();
+    assert!(cx.debug_bounds("icon-folder-app").is_none());
+    let icon = cx.debug_bounds("icon-folder-app-open").unwrap();
     let guide = cx.debug_bounds("guide-1-0").unwrap();
     assert_eq!(guide.center().x, icon.center().x);
     let row = cx.debug_bounds("entry-0").unwrap();

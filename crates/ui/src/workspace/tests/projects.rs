@@ -175,17 +175,17 @@ fn runs_actions_from_the_menu_bar(cx: &mut TestAppContext) {
     assert!(is_shown("menu-item-New Project…", cx));
     hover_item("menu-bar-View", cx);
     assert!(!is_shown("menu-item-New Project…", cx));
-    hover_item("menu-item-File Icons", cx);
-    press("menu-item-plain", cx);
-    assert_eq!(checked_icon_packs(cx), ["plain"]);
-    assert!(!is_shown("menu-item-File Icons", cx));
-
-    press("menu-bar-View", cx);
+    press("menu-item-Files", cx);
+    assert!(!is_shown("menu-item-Files", cx));
+    press("menu-bar-File", cx);
     draw(cx);
-    hover_item("menu-item-File Icons", cx);
-    assert!(is_shown("icon-checked", cx));
-    hover_item("menu-item-Files", cx);
-    assert!(!is_shown("menu-item-plain", cx));
+    let autosaves = is_shown("icon-checked", cx);
+    press("menu-item-Autosave", cx);
+    press("menu-bar-File", cx);
+    draw(cx);
+    assert_eq!(is_shown("icon-checked", cx), !autosaves);
+    hover_item("menu-bar-View", cx);
+    assert!(is_shown("menu-item-Files", cx));
     keys("escape", cx);
     assert!(!is_shown("menu-item-Files", cx));
 

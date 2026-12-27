@@ -14,7 +14,7 @@ OnlyCode is licensed under Apache 2.0.
 - MIT is as permissive, but has no explicit patent grant and does not say that trademarks are excluded.
 - GPL v3 prevents closed-source forks, but makes adoption by companies harder.
 
-The bundled icon packs keep their own licenses.
+The bundled interface icons keep their own license.
 
 ## Consequences
 

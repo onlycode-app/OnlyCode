@@ -11,7 +11,7 @@ use crate::{
 
 const MAX_NAME_WIDTH: Pixels = px(200.);
 const UNSAVED_SIZE: Pixels = px(8.);
-const CLOSE: &[u8] = include_bytes!("../../../assets/icons/interface/x.svg");
+const CLOSE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/x.svg");
 
 pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
     let files = &workspace.open_files;

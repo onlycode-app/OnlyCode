@@ -13,7 +13,7 @@ fi
 copy_licenses() {
   mkdir -p "$1"
   cp docs/LICENSE docs/NOTICE "$1/"
-  tar -cf - assets/icons/interface/LICENSE assets/icons/files/*/LICENSE* | tar -xf - -C "$1"
+  tar -cf - assets/icons/interface/LICENSE | tar -xf - -C "$1"
 }
 
 package_macos() {

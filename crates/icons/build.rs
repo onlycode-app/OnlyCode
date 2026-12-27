@@ -1,3 +1,3 @@
 fn main() {
-    println!("cargo::rerun-if-changed=../../assets/icons/files");
+    println!("cargo::rerun-if-changed=../../assets/icons/explorer");
 }

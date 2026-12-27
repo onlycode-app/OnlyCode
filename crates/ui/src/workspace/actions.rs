@@ -35,7 +35,6 @@ impl Workspace {
     fn handle_opening_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         root.on_action(cx.listener(Self::draft_project))
             .on_action(cx.listener(Self::choose_folder))
-            .on_action(cx.listener(Self::use_icon_pack))
             .on_action(cx.listener(Self::close_shown_item))
             .on_action(cx.listener(Self::next_tab))
             .on_action(cx.listener(Self::previous_tab))

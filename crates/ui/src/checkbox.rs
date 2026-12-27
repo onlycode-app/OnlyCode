@@ -2,8 +2,8 @@ use gpui::{Div, ElementId, Stateful, div, prelude::*, px};
 
 use crate::{icon, theme};
 
-const CHECK: &[u8] = include_bytes!("../../../assets/icons/interface/check.svg");
-const MINUS: &[u8] = include_bytes!("../../../assets/icons/interface/minus.svg");
+const CHECK: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/check.svg");
+const MINUS: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/minus.svg");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {

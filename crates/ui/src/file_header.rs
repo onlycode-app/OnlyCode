@@ -18,10 +18,10 @@ use crate::{
 const UP: f32 = -1.;
 const DOWN: f32 = 1.;
 pub const WINDOW_BUTTONS_WIDTH: gpui::Pixels = px(84.);
-const FILE: &[u8] = include_bytes!("../../../assets/icons/interface/file.svg");
-const COMPARE: &[u8] = include_bytes!("../../../assets/icons/interface/git-compare.svg");
-const FOLD: &[u8] = include_bytes!("../../../assets/icons/interface/fold.svg");
-const SPACE: &[u8] = include_bytes!("../../../assets/icons/interface/space.svg");
+const FILE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/file.svg");
+const COMPARE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/git-compare.svg");
+const FOLD: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/fold.svg");
+const SPACE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/space.svg");
 
 pub fn render_file(view: &FileView, workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
     let path = view.file.path.clone();
