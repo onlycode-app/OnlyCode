@@ -22,6 +22,7 @@ use std::{
 };
 
 pub use chats::OpenChat;
+use futures::channel::mpsc::{self, Sender};
 use gpui::{
     App, Context, DragMoveEvent, Entity, FocusHandle, Focusable, Pixels, Task,
     UniformListScrollHandle, Window, div, prelude::*,
@@ -72,10 +73,13 @@ pub struct Workspace {
     leaving_sheet: Option<(Entity<ProjectSheet>, Task<()>)>,
     menu_bar: Option<Entity<MenuBar>>,
     focus_handle: FocusHandle,
+    signals: Sender<()>,
+    watcher: Task<()>,
 }
 
 impl Workspace {
     pub fn new(folder: Option<PathBuf>, cx: &mut Context<Self>) -> Self {
+        let (sender, signals) = mpsc::channel(0);
         let mut workspace = Self {
             project: None,
             tabs: OpenTabs::default(),
@@ -100,12 +104,14 @@ impl Workspace {
             leaving_sheet: None,
             menu_bar: (!cfg!(target_os = "macos")).then(|| cx.new(|_| MenuBar::default())),
             focus_handle: cx.focus_handle(),
+            signals: sender,
+            watcher: Task::ready(()),
         };
         if let Some(folder) = folder {
             workspace.open_folder(folder, cx);
         }
         Self::watch_review(&workspace.review, cx);
-        Self::watch_changes(cx);
+        Self::watch_changes(signals, cx);
         workspace
     }
 

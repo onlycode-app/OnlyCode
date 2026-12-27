@@ -5,6 +5,7 @@ mod projects;
 mod reverts;
 mod reviews;
 mod staging;
+mod watching;
 
 use super::*;
 use std::{fs, process};

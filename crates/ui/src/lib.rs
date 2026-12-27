@@ -37,6 +37,7 @@ mod tab_folder;
 mod text_field;
 mod theme;
 mod tooltip;
+mod watching;
 mod window_options;
 mod workspace;
 
@@ -52,6 +53,7 @@ pub fn run(folder: Option<PathBuf>) {
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx| {
             motion::init(cx);
+            watching::init(cx);
             start(folder, Library::of_user(), cx);
         });
 }

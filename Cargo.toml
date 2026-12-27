@@ -16,6 +16,7 @@ highlight = { path = "crates/highlight" }
 image = { version = "0.25", default-features = false }
 icons = { path = "crates/icons" }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAccessibility", "NSWorkspace"] }
+notify = "9"
 project = { path = "crates/project" }
 rust-embed = { version = "8", features = ["include-exclude"] }
 serde = { version = "1", features = ["derive"] }

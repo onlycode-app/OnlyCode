@@ -13,6 +13,7 @@ mod reference;
 mod repository;
 mod revert;
 mod staging;
+mod watcher;
 
 use std::{
     collections::HashSet,
@@ -33,6 +34,7 @@ pub use reference::{Branch, Stash};
 pub use repository::{Change, Operation, Repository, Status};
 pub use revert::Revert;
 pub use staging::{stage_change, unstage_change};
+pub use watcher::Watcher;
 
 pub struct Project {
     name: String,

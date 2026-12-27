@@ -117,4 +117,14 @@ fn discards_files_and_stages_single_changes(cx: &mut TestAppContext) {
     press("choice-Add to .gitignore", cx);
     draw(cx);
     assert_eq!(read(".gitignore").as_deref(), Some("/new.md\n"));
+    refresh_changes(cx);
+    assert!(is_shown("group-Changes-3", cx));
+
+    fs::write(folder.path().join("later.md"), "later").unwrap();
+    workspace.update(cx, |workspace, _| workspace.signals.try_send(()).unwrap());
+    cx.run_until_parked();
+    assert!(is_shown("group-Changes-3", cx));
+    cx.executor().advance_clock(changes::SETTLE_DELAY);
+    cx.run_until_parked();
+    assert!(is_shown("group-Changes-4", cx));
 }

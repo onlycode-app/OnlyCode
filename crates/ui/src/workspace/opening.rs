@@ -11,6 +11,7 @@ use crate::{
     projects,
     review::Review,
     source_control::SourceControl,
+    watching,
 };
 
 const LEAVE: Duration = Duration::from_millis(250);
@@ -116,6 +117,7 @@ impl Workspace {
     }
 
     fn show_project(&mut self, project: Project, cx: &mut Context<Self>) {
+        self.watcher = watching::start(project.folders().to_vec(), self.signals.clone(), cx);
         self.project = Some(project);
         self.tabs = OpenTabs::default();
         self.places.clear();

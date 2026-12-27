@@ -18,5 +18,5 @@ The list of files only shows tracked files, because build output makes it hard t
 ## Consequences
 
 - A change can take a little over two seconds to appear, and git runs even when nothing changes.
-- File watching can replace the timer later without changing how git is read.
+- ADR 0019 adds file watching, without changing how git is read. The timer stays as a safety net.
 - A new file stays out of the list of files until `git add`. The list of changes does show it.

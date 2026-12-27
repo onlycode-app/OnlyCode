@@ -95,6 +95,12 @@ impl Repository {
         Some(repository)
     }
 
+    pub(crate) fn locate_shared_git_folder(root: &Path) -> Option<PathBuf> {
+        let arguments = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+        let folder = git::run(root, &arguments)?;
+        PathBuf::from(read_line(&folder)).canonicalize().ok()
+    }
+
     pub fn name(&self) -> String {
         crate::directory::name(&self.root)
     }
