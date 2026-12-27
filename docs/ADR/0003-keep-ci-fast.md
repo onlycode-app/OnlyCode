@@ -18,7 +18,8 @@ Pull requests only run checks that are fast and useful. Slow checks run every ni
 | Pull request and `main` | Format, `cargo-machete`, `cargo-deny` | Linux |
 | Pull request from this repository, and `main` | Clippy, tests with coverage | `onlycode-linux` |
 | Pull request from a fork | Clippy, tests with coverage | macOS |
-| Push to `main` | Release build, kept as an artifact | macOS |
+| Push to `main`, or by hand | Release builds, kept as artifacts | macOS, Windows, Linux |
+| Push of a `v*` tag | Release builds, attached to a draft GitHub release | macOS, Windows, Linux |
 | Every night, or by hand | Clippy, tests with coverage | macOS |
 | Every night, or by hand | Mutation tests | `onlycode-linux` |
 
@@ -29,4 +30,4 @@ Pull requests only run checks that are fast and useful. Slow checks run every ni
 
 - An error that only happens on macOS, or a weak test, can be found up to a day after the merge.
 - When `onlycode-linux` is offline, pull requests from this repository wait for it.
-- Windows builds are not checked.
+- Windows is only built, after the merge. No tests run on it.

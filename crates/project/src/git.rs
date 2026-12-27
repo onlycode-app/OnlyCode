@@ -5,7 +5,7 @@ pub fn tracked_names(directory: &Path) -> Option<HashSet<String>> {
 }
 
 pub fn run(directory: &Path, arguments: &[impl AsRef<OsStr>]) -> Option<Vec<u8>> {
-    let output = Command::new("git")
+    let output = git()
         .env("GIT_OPTIONAL_LOCKS", "0")
         .arg("-C")
         .arg(directory)
@@ -13,6 +13,18 @@ pub fn run(directory: &Path, arguments: &[impl AsRef<OsStr>]) -> Option<Vec<u8>>
         .output()
         .ok()?;
     output.status.success().then_some(output.stdout)
+}
+
+fn git() -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new("git");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
 }
 
 fn first_names(paths: &[u8]) -> HashSet<String> {
