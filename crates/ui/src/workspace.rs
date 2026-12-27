@@ -108,7 +108,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let width = window.viewport_size().width - island::MARGIN - drag.event.position.x;
+        let edge = drag.event.position.x + island::MARGIN / 2.;
+        let width = window.viewport_size().width - island::MARGIN - edge;
         self.sidebar_width = self.limit_sidebar(width, window);
         cx.notify();
     }
@@ -132,7 +133,10 @@ impl Render for Workspace {
         }
         let sidebar_width = self.limit_sidebar(self.sidebar_width, window);
         let frame = self.next_frame(window, cx);
-        let chat = self.shows_chat().then(|| chat_sidebar::render(self, cx));
+        let chat = self
+            .panels
+            .shows_chat
+            .then(|| chat_sidebar::render(self, cx));
         let sidebar = self.panels.shows_sidebar;
         let sidebar = sidebar.then(|| sidebar::render(self, sidebar_width, frame, cx));
         let panels = div()

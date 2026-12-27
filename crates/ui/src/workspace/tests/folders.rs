@@ -67,7 +67,7 @@ fn keeps_the_last_row_at_the_bottom_while_closing(cx: &mut TestAppContext) {
     let (workspace, mut window) = open_window(Some(folder.path().into()), cx);
     let cx = &mut window;
     click("entry-0", cx);
-    let bottom = cx.debug_bounds("sidebar").unwrap().bottom();
+    let bottom = cx.debug_bounds("explorer").unwrap().bottom();
     workspace.update(cx, |workspace, cx| {
         let scroll = workspace.scroll.0.borrow().base_handle.clone();
         let fitting = scroll.bounds().size.height / ROW_HEIGHT;

@@ -1,64 +1,40 @@
-use gpui::{Context, Pixels, Window};
+use gpui::{Context, DragMoveEvent, Pixels, Window};
 
 use super::Workspace;
 use crate::{
     chat_sidebar,
-    sidebar::{self, SidebarView},
+    sidebar::{self, ResizePanels},
 };
 
 pub struct Panels {
-    pub view: SidebarView,
     pub shows_sidebar: bool,
-    shows_chat_with_files: bool,
-    shows_chat_with_changes: bool,
+    pub shows_chat: bool,
+    pub explorer_share: f32,
 }
 
 impl Default for Panels {
     fn default() -> Self {
         Self {
-            view: SidebarView::Files,
             shows_sidebar: true,
-            shows_chat_with_files: true,
-            shows_chat_with_changes: false,
+            shows_chat: true,
+            explorer_share: 0.5,
         }
-    }
-}
-
-impl Panels {
-    fn shows_chat(&self) -> bool {
-        match self.view {
-            SidebarView::Files => self.shows_chat_with_files,
-            SidebarView::Changes => self.shows_chat_with_changes,
-        }
-    }
-
-    fn toggle_chat(&mut self) {
-        let shows_chat = match self.view {
-            SidebarView::Files => &mut self.shows_chat_with_files,
-            SidebarView::Changes => &mut self.shows_chat_with_changes,
-        };
-        *shows_chat = !*shows_chat;
     }
 }
 
 impl Workspace {
-    pub fn shows_chat(&self) -> bool {
-        self.panels.shows_chat()
-    }
-
     pub fn is_under_window_buttons(&self) -> bool {
-        cfg!(target_os = "macos") && !self.shows_chat()
+        cfg!(target_os = "macos") && !self.panels.shows_chat
     }
 
-    pub fn show_sidebar(&mut self, view: SidebarView, cx: &mut Context<Self>) {
-        self.panels.view = view;
+    pub fn show_sidebar(&mut self, cx: &mut Context<Self>) {
         self.panels.shows_sidebar = true;
         self.reset_full_name(cx);
         cx.notify();
     }
 
     pub(super) fn toggle_chat(&mut self, cx: &mut Context<Self>) {
-        self.panels.toggle_chat();
+        self.panels.shows_chat = !self.panels.shows_chat;
         cx.notify();
     }
 
@@ -68,8 +44,19 @@ impl Workspace {
         cx.notify();
     }
 
+    pub fn resize_panels(
+        &mut self,
+        drag: &DragMoveEvent<ResizePanels>,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let position = drag.event.position.y - drag.bounds.top();
+        self.panels.explorer_share = sidebar::split_at(position, drag.bounds.size.height);
+        cx.notify();
+    }
+
     pub(super) fn limit_sidebar(&self, width: Pixels, window: &Window) -> Pixels {
-        let chat = if self.shows_chat() {
+        let chat = if self.panels.shows_chat {
             chat_sidebar::WIDTH
         } else {
             Pixels::ZERO

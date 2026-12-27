@@ -56,7 +56,7 @@ pub fn open_changes(
     }
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
     resize(width, &mut window);
-    press("show-Changes", &mut window);
+    keys("secondary-b", &mut window);
     press("change-0", &mut window);
     draw(&mut window);
     (folder, window)

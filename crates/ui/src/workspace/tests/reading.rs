@@ -86,8 +86,7 @@ fn gives_the_room_to_the_code(cx: &mut TestAppContext) {
     let line = cx.debug_bounds("new-line-0").unwrap();
     assert!(line.left() < left(cx) + px(80.));
     keys("secondary-alt-b", cx);
-    press("show-Files", cx);
-    assert!(is_shown("chat-sidebar", cx));
+    assert!(is_shown("explorer", cx) && is_shown("changes", cx));
 }
 
 #[gpui::test]

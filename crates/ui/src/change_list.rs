@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{Context, Div, div, prelude::*, px, relative, uniform_list};
+use gpui::{Context, Div, div, prelude::*, uniform_list};
 use project::ChangedFile;
 
 use crate::{
@@ -14,14 +14,12 @@ use crate::{
 };
 
 pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
-    let review = workspace.review.read(cx);
-    let count = review.files.len();
-    let progress = review.progress();
+    let count = workspace.review.read(cx).files.len();
     let list = div().flex_1().min_h_0().flex().flex_col();
     if count == 0 {
         return list.child(render_empty());
     }
-    list.child(render_progress(progress)).child(
+    list.child(
         uniform_list(
             "changes",
             count,
@@ -43,29 +41,6 @@ fn render_empty() -> Div {
         .px(PADDING)
         .text_color(theme::line_number_on_change())
         .child("No changes since the last commit")
-}
-
-fn render_progress((reviewed, count): (usize, usize)) -> Div {
-    let label = if reviewed == count {
-        "Everything is reviewed".to_owned()
-    } else {
-        format!("{reviewed} of {count} changes reviewed")
-    };
-    let bar = div().h(px(3.)).rounded_full().bg(theme::border()).child(
-        div()
-            .h_full()
-            .rounded_full()
-            .bg(theme::accent())
-            .w(relative(reviewed as f32 / count.max(1) as f32)),
-    );
-    div()
-        .debug_selector(|| format!("progress-{reviewed}-{count}"))
-        .flex_none()
-        .px(PADDING)
-        .pb_2()
-        .text_color(theme::line_number_on_change())
-        .child(div().truncate().pb_1().child(label))
-        .child(bar)
 }
 
 fn render_file(

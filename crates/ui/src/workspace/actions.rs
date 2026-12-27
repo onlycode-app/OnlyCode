@@ -6,7 +6,6 @@ use crate::{
     keymap::{DIFF_CONTEXT, SEARCH_CONTEXT},
     menu::*,
     settings::{self, Settings},
-    sidebar::SidebarView,
 };
 
 impl Workspace {
@@ -46,10 +45,10 @@ impl Workspace {
             .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
             .on_action(cx.listener(|this, _: &UndoRevert, _, cx| this.undo_revert(cx)))
             .on_action(cx.listener(|this, _: &ShowFiles, _, cx| {
-                this.show_sidebar(SidebarView::Files, cx);
+                this.show_sidebar(cx);
             }))
             .on_action(cx.listener(|this, _: &ShowChanges, _, cx| {
-                this.show_sidebar(SidebarView::Changes, cx);
+                this.show_sidebar(cx);
             }))
     }
 

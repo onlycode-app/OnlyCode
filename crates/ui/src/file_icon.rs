@@ -3,7 +3,7 @@ use std::{cell::RefCell, collections::HashMap, path::Path, sync::Arc};
 use gpui::{App, Global, Pixels, RenderImage, div, img, prelude::*, px};
 use icons::{Icon, Icons};
 
-pub const SIZE: Pixels = px(20.);
+pub const SIZE: Pixels = px(18.);
 
 struct FileIcons {
     icons: Icons,

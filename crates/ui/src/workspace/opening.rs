@@ -10,7 +10,6 @@ use crate::{
     project_sheet::{Event, ProjectSheet},
     projects,
     review::Review,
-    sidebar::SidebarView,
 };
 
 const LEAVE: Duration = Duration::from_millis(250);
@@ -73,7 +72,7 @@ impl Workspace {
                 Ok(project) => {
                     self.close_sheet(window, cx);
                     self.open_project(Ok(project), Some(saved.name.clone()), cx);
-                    self.show_sidebar(SidebarView::Files, cx);
+                    self.show_sidebar(cx);
                 }
                 Err(error) => {
                     sheet.update(cx, |sheet, cx| sheet.show_problem(error.to_string(), cx));

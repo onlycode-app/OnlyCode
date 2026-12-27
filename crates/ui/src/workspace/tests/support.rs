@@ -74,12 +74,21 @@ pub fn menu_bar_height(cx: &mut VisualTestContext) -> Pixels {
 
 pub fn drag_sidebar_to(x: Pixels, cx: &mut VisualTestContext) {
     let start = cx.debug_bounds("resize-sidebar").unwrap().center();
+    drag(start, point(x, start.y), cx);
+}
+
+pub fn drag_split_to(y: Pixels, cx: &mut VisualTestContext) {
+    let start = cx.debug_bounds("resize-panels").unwrap().center();
+    drag(start, point(start.x, y), cx);
+}
+
+fn drag(start: gpui::Point<Pixels>, end: gpui::Point<Pixels>, cx: &mut VisualTestContext) {
     let none = Modifiers::default();
     cx.simulate_mouse_down(start, MouseButton::Left, none);
-    for x in [start.x - px(10.), x] {
-        cx.simulate_mouse_move(point(x, start.y), MouseButton::Left, none);
+    for position in [start - point(px(10.), px(10.)), end] {
+        cx.simulate_mouse_move(position, MouseButton::Left, none);
     }
-    cx.simulate_mouse_up(point(x, start.y), MouseButton::Left, none);
+    cx.simulate_mouse_up(end, MouseButton::Left, none);
     cx.simulate_mouse_move(point(px(500.), start.y), None, none);
 }
 

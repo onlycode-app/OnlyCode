@@ -49,7 +49,7 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     let file_icon = cx.debug_bounds("icon-readme").unwrap();
     assert_eq!(file_icon.left(), folder_icon.left());
     assert_eq!(file_icon.size, folder_icon.size);
-    assert_eq!(file_icon.size.width, crate::file_icon::SIZE);
+    assert_eq!(file_icon.size.width, px(18.));
     click("entry-0", cx);
     assert!(cx.debug_bounds("icon-folder-app-open").is_some());
     click("entry-0", cx);
@@ -69,9 +69,10 @@ fn opens_a_folder_and_toggles_its_directories(cx: &mut TestAppContext) {
     assert_eq!(island.bottom(), window_height - island::MARGIN);
     let handle = cx.debug_bounds("resize-sidebar").unwrap();
     let sidebar_edge = cx.debug_bounds("sidebar").unwrap().left();
-    assert_eq!(handle.center().x, sidebar_edge);
+    let main_edge = cx.debug_bounds("main-area").unwrap().right();
+    assert_eq!([handle.left(), handle.right()], [main_edge, sidebar_edge]);
     drag_sidebar_to(window_width - px(400.), cx);
-    assert_eq!(sidebar_width(cx), px(400.) - island::MARGIN);
+    assert_eq!(sidebar_width(cx), px(400.) - island::MARGIN * 1.5);
     drag_sidebar_to(window_width - px(20.), cx);
     assert_eq!(sidebar_width(cx), px(160.));
     drag_sidebar_to(px(10.), cx);

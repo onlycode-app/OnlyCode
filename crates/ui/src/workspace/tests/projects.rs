@@ -124,7 +124,7 @@ fn keeps_the_window_behind_the_sheet_still(cx: &mut TestAppContext) {
     cx.simulate_input("a b");
     keys(keymap::CLOSE_TAB, cx);
     assert!(is_shown("diff-view", cx) && is_shown("reviewed-0-1", cx));
-    press("show-Files", cx);
+    press("entry-0", cx);
     press("project-scrim", cx);
     assert!(is_shown("diff-view", cx) && is_shown("project-sheet", cx));
 
