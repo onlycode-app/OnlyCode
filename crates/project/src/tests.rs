@@ -39,7 +39,7 @@ fn statuses(project: &mut Project) -> Vec<(&str, Option<Status>)> {
     project.update_changes(Changes::read(project.root()));
     let entries = project.entries().iter();
     entries
-        .map(|entry| (entry.name.as_str(), project.status(entry)))
+        .map(|entry| (entry.name.as_str(), project.status(&entry.path)))
         .collect()
 }
 

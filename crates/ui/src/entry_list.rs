@@ -80,7 +80,14 @@ fn render_row(
     let project = workspace.project.as_ref()?;
     let entry = project.entries().get(index)?;
     let guides = render_guides(index, project.entries());
-    let row = render_entry(index, entry, project.status(entry), workspace, frame, cx);
+    let row = render_entry(
+        index,
+        entry,
+        project.status(&entry.path),
+        workspace,
+        frame,
+        cx,
+    );
     let row = row.children(guides);
     Some(row.opacity(frame.opacity(index)))
 }
