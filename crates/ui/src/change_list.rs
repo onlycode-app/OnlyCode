@@ -8,14 +8,15 @@ use project::Command;
 
 use crate::{
     button, icon,
-    sidebar::{PADDING, ROW_MARGIN},
+    sidebar::PADDING,
     source_control::{choice::Choice, rows::Row},
     theme,
     workspace::Workspace,
 };
 
-const MARK_COLUMN: Pixels = px(24.);
-const MARK_HEIGHT: Pixels = px(18.);
+const ROW_LEFT: Pixels = px(5.);
+const MARK_SIZE: Pixels = px(18.);
+const MARK_TEXT_SIZE: Pixels = px(11.35);
 const DISCARD: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/arrow-back-up.svg");
 const STAGE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/plus.svg");
 const UNSTAGE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/minus.svg");
@@ -43,7 +44,7 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
             }),
         )
         .track_scroll(&workspace.changes_scroll)
-        .px(ROW_MARGIN)
+        .px(PADDING)
         .flex_1(),
     )
 }
@@ -88,6 +89,22 @@ fn render_action(
             this.choose(&root, choice.clone(), window, cx);
         }))
         .child(icon::render(label, data))
+}
+
+fn render_mark(text: String) -> Div {
+    div()
+        .flex_none()
+        .min_w(MARK_SIZE)
+        .h(MARK_SIZE)
+        .px(px(1.5))
+        .pb(px(1.5))
+        .line_height(MARK_SIZE)
+        .rounded(px(5.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_size(MARK_TEXT_SIZE)
+        .child(text)
 }
 
 fn render_empty() -> Div {

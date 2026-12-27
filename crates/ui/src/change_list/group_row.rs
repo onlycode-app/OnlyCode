@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use gpui::{Context, Div, FontWeight, Stateful, div, prelude::*};
+use gpui::{Context, Div, FontWeight, Stateful, div, prelude::*, px};
 use project::Change;
 
-use super::{MARK_COLUMN, MARK_HEIGHT, render_action};
+use super::{ROW_LEFT, render_action, render_mark};
 use crate::{
     entry_icon,
     entry_list::ROW_HEIGHT,
@@ -32,7 +32,7 @@ pub fn render(
         .on_click(cx.listener(move |this, _, _, cx| {
             this.toggle_group(&toggled_root, group, cx);
         }))
-        .child(entry_icon::render_chevron(if is_open { 1. } else { 0. }))
+        .child(entry_icon::render_chevron(if is_open { 1. } else { 0. }).ml(px(-1.)))
         .child(
             div()
                 .flex_1()
@@ -50,19 +50,9 @@ pub fn render(
                 .children(actions),
         )
         .child(
-            div()
+            render_mark(changes.len().to_string())
                 .debug_selector(|| format!("count-{group:?}"))
-                .flex_none()
-                .min_w(MARK_COLUMN)
-                .h(MARK_HEIGHT)
-                .line_height(MARK_HEIGHT)
-                .px_1()
-                .flex()
-                .justify_center()
-                .rounded_full()
-                .bg(theme::border())
-                .text_xs()
-                .child(changes.len().to_string()),
+                .bg(theme::border()),
         )
 }
 
@@ -109,7 +99,7 @@ fn render_line(id: String) -> Stateful<Div> {
         .flex()
         .items_center()
         .gap_2()
-        .pl_2()
+        .pl(ROW_LEFT)
         .pr(ROW_PADDING)
         .rounded_md()
         .cursor_pointer()

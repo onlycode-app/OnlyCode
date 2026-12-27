@@ -49,10 +49,10 @@ impl SourceControl {
         !self.is_loaded || self.repositories != repositories
     }
 
-    pub fn show(&mut self, repositories: Vec<Repository>, cx: &mut App) {
+    pub fn show(&mut self, repositories: Vec<Repository>) {
         self.repositories = repositories;
         self.is_loaded = true;
-        self.arrange(cx);
+        self.arrange();
     }
 
     pub fn find(&self, root: &Path) -> Option<&Repository> {
@@ -64,17 +64,17 @@ impl SourceControl {
         selected.or_else(|| self.repositories.first())
     }
 
-    pub fn select(&mut self, root: &Path, cx: &mut App) {
+    pub fn select(&mut self, root: &Path) {
         self.selected = Some(root.to_path_buf());
-        self.arrange(cx);
+        self.arrange();
     }
 
-    pub fn toggle_group(&mut self, root: &Path, group: Group, cx: &mut App) {
+    pub fn toggle_group(&mut self, root: &Path, group: Group) {
         let key = (root.to_path_buf(), group);
         if !self.collapsed.remove(&key) {
             self.collapsed.insert(key);
         }
-        self.arrange(cx);
+        self.arrange();
     }
 
     pub fn row_of(&self, path: &Path) -> Option<usize> {
@@ -85,13 +85,8 @@ impl SourceControl {
         self.message.focus_handle(cx).is_focused(window)
     }
 
-    fn arrange(&mut self, cx: &mut App) {
+    fn arrange(&mut self) {
         self.rows = rows::arrange(&self.repositories, &self.collapsed).into();
-        let selected = self.selected();
-        let branch = selected.and_then(|repository| repository.branch.clone());
-        let placeholder = branch.map_or("Message".into(), |it| format!("Message for {it}"));
-        self.message
-            .update(cx, |field, cx| field.set_placeholder(placeholder, cx));
     }
 }
 

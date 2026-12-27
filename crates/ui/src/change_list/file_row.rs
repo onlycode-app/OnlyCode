@@ -6,7 +6,7 @@ use gpui::{
 };
 use project::{Change, Status};
 
-use super::{MARK_COLUMN, MARK_HEIGHT, render_action};
+use super::{MARK_SIZE, ROW_LEFT, render_action, render_mark};
 use crate::{
     checkbox::{self, Mark},
     entry_list::ROW_HEIGHT,
@@ -17,8 +17,6 @@ use crate::{
     theme, tooltip,
     workspace::Workspace,
 };
-
-const LETTER_SIZE: gpui::Pixels = px(11.35);
 
 pub fn render(
     root: &Path,
@@ -49,7 +47,7 @@ pub fn render(
         .flex()
         .items_center()
         .gap_2()
-        .pl_2()
+        .pl(ROW_LEFT)
         .pr(ROW_PADDING)
         .rounded_md()
         .cursor_pointer()
@@ -73,7 +71,7 @@ pub fn render(
         .child(
             div()
                 .absolute()
-                .right(ROW_PADDING + MARK_COLUMN + px(4.))
+                .right(ROW_PADDING + MARK_SIZE + px(4.))
                 .flex()
                 .rounded_md()
                 .bg(theme::hover())
@@ -120,27 +118,11 @@ fn render_badge(status: Status, index: usize) -> Div {
         Status::Untracked => "U",
         Status::Conflicted => "!",
     };
-    let badge = div()
+    render_mark(letter.into())
         .debug_selector(|| format!("status-{index}-{status:?}"))
-        .flex_none()
-        .size(MARK_HEIGHT)
-        .pb(px(1.5))
-        .line_height(MARK_HEIGHT)
-        .rounded(px(5.))
-        .flex()
-        .items_center()
-        .justify_center()
         .bg(theme::status(status))
         .text_color(theme::background())
-        .text_size(LETTER_SIZE)
         .font_weight(FontWeight::BOLD)
-        .child(letter);
-    div()
-        .flex_none()
-        .w(MARK_COLUMN)
-        .flex()
-        .justify_center()
-        .child(badge)
 }
 
 fn render_name(root: &Path, change: &Change, cx: &Context<Workspace>) -> Div {

@@ -38,9 +38,9 @@ impl Group {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Conflicts => "Merge Changes",
-            Self::Staged => "Staged Changes",
-            Self::Changes => "Changes",
+            Self::Conflicts => "Conflicts",
+            Self::Staged => "Staged",
+            Self::Changes => "Unstaged",
         }
     }
 

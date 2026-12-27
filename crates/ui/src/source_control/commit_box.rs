@@ -1,8 +1,8 @@
-use gpui::{ClickEvent, Context, Div, FontWeight, Stateful, div, prelude::*, px};
+use gpui::{ClickEvent, Context, Div, Stateful, div, prelude::*, px};
 use project::Repository;
 
 use super::{SourceControl, menus, primary::Primary};
-use crate::{entry_icon, theme, workspace::Workspace};
+use crate::{entry_icon, sidebar::PADDING, theme, workspace::Workspace};
 
 const DOWN: f32 = 1.;
 
@@ -28,12 +28,11 @@ pub fn render(
         .flex()
         .gap(px(1.))
         .text_color(text)
-        .font_weight(FontWeight::SEMIBOLD)
         .child(render_primary(primary, control, repository, cx).bg(color))
         .child(render_more(repository, cx).bg(color));
     div()
         .flex_none()
-        .px_3()
+        .px(PADDING)
         .pb_2()
         .flex()
         .flex_col()

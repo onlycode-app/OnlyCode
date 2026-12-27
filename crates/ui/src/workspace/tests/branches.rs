@@ -8,14 +8,17 @@ const LONG_NAME: &str = "feature/a-very-long-branch-name-that-never-fits-in-the-
 fn switches_branches_and_restores_stashes(cx: &mut TestAppContext) {
     let (folder, mut window) = open_repository(cx);
     let cx = &mut window;
-    let title = cx.debug_bounds("title-Changes").unwrap();
+    let title = cx.debug_bounds("title-Git").unwrap();
     git(&folder, &["branch", "-M", LONG_NAME]);
     refresh_changes(cx);
-    assert_eq!(cx.debug_bounds("title-Changes").unwrap(), title);
+    assert_eq!(cx.debug_bounds("title-Git").unwrap(), title);
     let branch = cx.debug_bounds("branch").unwrap();
     let more = cx.debug_bounds("source-control-more").unwrap();
     let panel = cx.debug_bounds("changes").unwrap();
-    assert!(branch.left() >= title.right() && more.right() <= panel.right());
+    assert_eq!(branch.size.height, more.size.height);
+    assert_eq!(branch.top(), more.top());
+    assert_eq!(branch.left() - title.right(), px(8.));
+    assert!(more.left() == branch.right() && more.right() <= panel.right());
     git(&folder, &["branch", "-M", "main"]);
     refresh_changes(cx);
     choose_in("source-control-more", "choice-Stash All Changes", cx);

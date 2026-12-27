@@ -35,8 +35,10 @@ fn reviews_changes_with_the_keyboard(cx: &mut TestAppContext) {
     assert_eq!(changes.top() - explorer.bottom(), island::MARGIN);
     assert_eq!(changes.bottom(), sidebar.bottom());
     let row = cx.debug_bounds("change-0").unwrap();
-    assert_eq!(row.left() - sidebar.left(), sidebar::ROW_MARGIN);
-    assert_eq!(sidebar.right() - row.right(), sidebar::ROW_MARGIN);
+    let field = cx.debug_bounds("commit-message").unwrap();
+    assert_eq!(field.left() - sidebar.left(), sidebar::PADDING);
+    assert_eq!(row.left(), field.left());
+    assert_eq!(row.right(), field.right());
     press("change-0", cx);
     draw(cx);
     assert!(is_shown("reviewed-0-2", cx));

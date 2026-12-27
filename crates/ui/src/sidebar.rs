@@ -13,9 +13,9 @@ pub const DEFAULT_WIDTH: Pixels = px(260.);
 const MIN_WIDTH: Pixels = px(160.);
 const MIN_MAIN_AREA_WIDTH: Pixels = px(200.);
 const MIN_PANEL_HEIGHT: Pixels = px(100.);
-pub const PADDING: Pixels = px(20.);
+pub const PADDING: Pixels = px(16.);
 pub const ROW_MARGIN: Pixels = px(8.);
-pub const ROW_PADDING: Pixels = px(12.);
+pub const ROW_PADDING: Pixels = px(8.);
 
 pub struct ResizeSidebar;
 pub struct ResizePanels;

@@ -58,12 +58,12 @@ impl Workspace {
     }
 
     pub fn toggle_group(&mut self, root: &Path, group: Group, cx: &mut Context<Self>) {
-        self.source_control.toggle_group(root, group, cx);
+        self.source_control.toggle_group(root, group);
         cx.notify();
     }
 
     pub fn select_repository(&mut self, root: &Path, cx: &mut Context<Self>) {
-        self.source_control.select(root, cx);
+        self.source_control.select(root);
         cx.notify();
     }
 

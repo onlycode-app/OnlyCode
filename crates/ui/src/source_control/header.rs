@@ -11,7 +11,7 @@ pub fn render(repository: Option<&Repository>, cx: &mut Context<Workspace>) -> D
     let buttons = repository.map(|repository| render_buttons(repository, cx));
     sidebar::render_header_line()
         .gap_2()
-        .child(sidebar::render_title("Changes".into()).flex_none())
+        .child(sidebar::render_title("Git".into()).flex_none())
         .children(buttons)
 }
 
@@ -24,6 +24,7 @@ fn render_buttons(repository: &Repository, cx: &mut Context<Workspace>) -> Div {
                 this.open_menu(root.clone(), event.position(), sections, cx);
             }
         }))
+        .mr(px(-6.))
         .child(icon::render("dots", DOTS));
     div()
         .flex_1()
@@ -41,7 +42,8 @@ fn render_branch(repository: &Repository, cx: &mut Context<Workspace>) -> impl I
     button::render_labeled("branch".into(), "Switch or Create Branch")
         .flex_shrink(1.)
         .min_w_0()
-        .max_w(px(140.))
+        .h(px(24.))
+        .py_0()
         .flex()
         .items_center()
         .gap_1()

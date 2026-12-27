@@ -11,8 +11,12 @@ fn stages_and_commits_from_the_panel(cx: &mut TestAppContext) {
     let bounds = |name, cx: &mut VisualTestContext| cx.debug_bounds(name).unwrap();
     let button = bounds("commit", cx).size.height;
     assert_eq!(bounds("commit-message", cx).size.height, button);
-    let count = bounds("count-Changes", cx).center().x;
-    assert_eq!(bounds("status-0-Modified", cx).center().x, count);
+    let field = bounds("commit-message", cx);
+    assert_eq!(bounds("title-Git", cx).left(), field.left());
+    let group = bounds("group-Changes-3", cx);
+    assert_eq!([group.left(), group.right()], [field.left(), field.right()]);
+    let (count, letter) = (bounds("count-Changes", cx), bounds("status-0-Modified", cx));
+    assert_eq!((count.left(), count.size), (letter.left(), letter.size));
     press("commit", cx);
     assert!(is_shown("error", cx));
 

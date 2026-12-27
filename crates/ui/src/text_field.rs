@@ -71,13 +71,6 @@ impl TextField {
         }
     }
 
-    pub fn set_placeholder(&mut self, placeholder: String, cx: &mut Context<Self>) {
-        if placeholder != self.placeholder {
-            self.placeholder = placeholder.into();
-            cx.notify();
-        }
-    }
-
     pub fn content(&self) -> &str {
         self.text.content()
     }

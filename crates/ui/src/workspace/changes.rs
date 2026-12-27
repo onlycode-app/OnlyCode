@@ -43,7 +43,7 @@ impl Workspace {
             return Task::ready(());
         }
         if self.source_control.shows_other(&changes.repositories) {
-            self.source_control.show(changes.repositories.clone(), cx);
+            self.source_control.show(changes.repositories.clone());
             cx.notify();
         }
         self.refresh_review(changes, cx)

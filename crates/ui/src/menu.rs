@@ -71,9 +71,9 @@ pub fn update(cx: &mut App) {
 fn view_menu() -> Menu {
     Menu::new("View").items([
         MenuItem::action("Files", ShowFiles),
-        MenuItem::action("Changes", ShowChanges),
+        MenuItem::action("Git", ShowChanges),
         MenuItem::action("Show or Hide Chats", ToggleChat),
-        MenuItem::action("Show or Hide Files and Changes", ToggleSidebar),
+        MenuItem::action("Show or Hide Files and Git", ToggleSidebar),
         MenuItem::separator(),
         MenuItem::action("Bigger Code", ZoomIn),
         MenuItem::action("Smaller Code", ZoomOut),
