@@ -16,10 +16,10 @@ fn folds_wraps_and_resizes_the_code(cx: &mut TestAppContext) {
     assert!(is_shown("new-line-56", cx) && !is_shown("new-line-55", cx));
     assert!(is_shown("old-fold-0", cx) && is_shown("new-fold-1", cx));
     let change = top("new-line-60", cx);
-    assert_eq!(top("new-line-59", cx), change - px(20.));
-    assert_eq!(top("old-line-61", cx), change + px(20.));
+    assert_eq!(top("new-line-59", cx), change - line_height(cx));
+    assert_eq!(top("old-line-61", cx), change + line_height(cx));
     let wrapped = top("new-line-61", cx) - change;
-    assert!(wrapped > px(60.));
+    assert!(wrapped > line_height(cx) * 3.);
 
     assert!(top("old-fold-1", cx) < top("new-fold-1", cx));
     press("old-fold-0", cx);
@@ -36,7 +36,10 @@ fn folds_wraps_and_resizes_the_code(cx: &mut TestAppContext) {
     draw(cx);
     assert!(top("new-line-61", cx) - top("new-line-60", cx) > wrapped);
     toggle_wrap(cx);
-    assert_eq!(top("new-line-61", cx) - top("new-line-60", cx), px(20.));
+    assert_eq!(
+        top("new-line-61", cx) - top("new-line-60", cx),
+        line_height(cx)
+    );
     let left = |line, cx: &mut VisualTestContext| cx.debug_bounds(line).unwrap().left();
     let lefts = [left("old-line-60", cx), left("new-line-60", cx)];
     scroll("new-line-59", -50., 0., cx);
@@ -44,16 +47,22 @@ fn folds_wraps_and_resizes_the_code(cx: &mut TestAppContext) {
     scroll("new-line-59", 50., 0., cx);
     assert_eq!(left("old-line-60", cx), lefts[0]);
 
+    let normal = line_height(cx);
     keys("secondary-=", cx);
-    assert_eq!(top("new-line-61", cx) - top("new-line-60", cx), px(22.));
+    let larger = line_height(cx);
+    assert!(larger > normal);
+    assert_eq!(top("new-line-61", cx) - top("new-line-60", cx), larger);
     keys("secondary-0", cx);
-    assert_eq!(top("new-line-61", cx) - top("new-line-60", cx), px(20.));
+    assert_eq!(
+        top("new-line-61", cx) - top("new-line-60", cx),
+        line_height(cx)
+    );
 
     toggle_wrap(cx);
     keys("f4", cx);
     let height = |cx: &mut VisualTestContext| top("line-61", cx) - top("line-60", cx);
     let wrapped = height(cx);
-    assert!(wrapped > px(20.));
+    assert!(wrapped > line_height(cx));
     resize(800., cx);
     draw(cx);
     assert!(height(cx) > wrapped);
@@ -62,7 +71,7 @@ fn folds_wraps_and_resizes_the_code(cx: &mut TestAppContext) {
     toggle_wrap(cx);
     assert_eq!(top("line-120", cx), end);
     scroll("line-120", 0., 800., cx);
-    assert_eq!(height(cx), px(20.));
+    assert_eq!(height(cx), line_height(cx));
 }
 
 #[gpui::test]
@@ -72,21 +81,28 @@ fn gives_the_room_to_the_code(cx: &mut TestAppContext) {
     let cx = &mut window;
     let width = |cx: &mut VisualTestContext| cx.debug_bounds("main-area").unwrap().size.width;
     let left = |cx: &mut VisualTestContext| cx.debug_bounds("active-tab-0").unwrap().left();
-    let (narrow, wide) = (width(cx) - px(268.), width(cx));
+    let (narrow, wide) = (width(cx) - (DEFAULT_WIDTH + island::MARGIN), width(cx));
     assert!(!is_shown("chat-sidebar", cx));
     #[cfg(target_os = "macos")]
     assert!(left(cx) > px(80.));
-    keys("secondary-b", cx);
+    keys("secondary-alt-b", cx);
+    rest(cx);
     assert!(is_shown("chat-sidebar", cx));
     assert_eq!(width(cx), narrow);
-    keys("secondary-b secondary-alt-b", cx);
-    assert!(!is_shown("sidebar", cx) && width(cx) > wide);
+    keys("secondary-alt-b secondary-b", cx);
+    rest(cx);
+    assert!(!is_shown("left-column", cx) && width(cx) > wide);
     keys("alt-right", cx);
     assert!(is_shown("new-line-0", cx) && !is_shown("old-line-0", cx));
     let line = cx.debug_bounds("new-line-0").unwrap();
     assert!(line.left() < left(cx) + px(80.));
-    keys("secondary-alt-b", cx);
-    assert!(is_shown("explorer", cx) && is_shown("changes", cx));
+    keys("secondary-b", cx);
+    rest(cx);
+    assert!(is_shown("changes", cx) && !is_shown("explorer", cx));
+    keys("secondary-shift-e", cx);
+    assert!(is_shown("explorer", cx) && !is_shown("changes", cx));
+    keys("ctrl-shift-g", cx);
+    assert!(is_shown("changes", cx) && !is_shown("explorer", cx));
 }
 
 #[gpui::test]

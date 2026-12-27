@@ -6,14 +6,12 @@ use super::{
     DiffView, content::Columns, drawing::blocks::Blocks, drawing::gutter::Gutter,
     drawing::overview, row_list, side::Side,
 };
-use crate::{code::Metrics, theme};
+use crate::{code::Metrics, scale, theme};
 
 pub fn render_message(message: SharedString) -> Div {
-    div()
+    scale::apply(div())
         .debug_selector(|| "diff-message".into())
         .px_5()
-        .font_family(".SystemUIFont")
-        .text_sm()
         .text_color(theme::line_number_on_change())
         .child(message)
 }

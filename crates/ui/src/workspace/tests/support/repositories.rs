@@ -18,6 +18,7 @@ pub fn open_repository(cx: &mut TestAppContext) -> (TempDir, VisualTestContext) 
     write("new.md", "new\n");
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
     window.simulate_resize(size(px(1400.), px(1000.)));
+    show_git(&mut window);
     refresh_changes(&mut window);
     (folder, window)
 }

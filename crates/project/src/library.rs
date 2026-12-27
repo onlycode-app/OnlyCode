@@ -1,11 +1,14 @@
 use std::{
-    env, fs, io,
+    env, io,
     path::{Path, PathBuf},
 };
 
 use serde::{Deserialize, Serialize};
 
-const FILE_NAME: &str = "projects.json";
+use crate::{layout::Layout, settings_file::SettingsFile};
+
+const PROJECTS: &str = "projects.json";
+const LAYOUT: &str = "layout.json";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SavedProject {
@@ -21,13 +24,15 @@ pub struct Chat {
 }
 
 pub struct Library {
-    file: PathBuf,
+    projects: SettingsFile,
+    layout: SettingsFile,
 }
 
 impl Library {
     pub fn new(folder: &Path) -> Self {
         Self {
-            file: folder.join(FILE_NAME),
+            projects: SettingsFile::new(folder, PROJECTS),
+            layout: SettingsFile::new(folder, LAYOUT),
         }
     }
 
@@ -36,11 +41,15 @@ impl Library {
     }
 
     pub fn read(&self) -> io::Result<Vec<SavedProject>> {
-        let projects = match fs::read(&self.file) {
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-            content => content.and_then(|content| Ok(serde_json::from_slice(&content)?)),
-        };
-        projects.map_err(|error| self.explain("read", error))
+        Ok(self.projects.read()?.unwrap_or_default())
+    }
+
+    pub fn read_layout(&self) -> io::Result<Option<Layout>> {
+        self.layout.read()
+    }
+
+    pub fn save_layout(&self, layout: &Layout) -> io::Result<()> {
+        self.layout.save(layout)
     }
 
     pub fn add(&self, project: SavedProject) -> io::Result<Vec<SavedProject>> {
@@ -65,23 +74,8 @@ impl Library {
     }
 
     fn save(&self, projects: Vec<SavedProject>) -> io::Result<Vec<SavedProject>> {
-        let result = self.write(&projects);
-        result.map_err(|error| self.explain("save", error))?;
+        self.projects.save(&projects)?;
         Ok(projects)
-    }
-
-    fn write(&self, projects: &[SavedProject]) -> io::Result<()> {
-        if let Some(folder) = self.file.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let unfinished = self.file.with_extension("json.new");
-        fs::write(&unfinished, serde_json::to_vec_pretty(projects)?)?;
-        fs::rename(unfinished, &self.file)
-    }
-
-    fn explain(&self, action: &str, error: io::Error) -> io::Error {
-        let message = format!("Cannot {action} {}: {error}", self.file.display());
-        io::Error::new(error.kind(), message)
     }
 }
 

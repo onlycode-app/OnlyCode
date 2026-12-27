@@ -3,7 +3,18 @@ use std::f32::consts::FRAC_PI_2;
 use gpui::{AnyWindowHandle, WindowHandle};
 
 use super::*;
-use crate::painting::{PaintedApp, Painting, Sprite};
+use crate::{
+    painting::{PaintedApp, Painting, Sprite},
+    pane::Pane,
+};
+
+fn show_git(window: WindowHandle<Workspace>, app: &mut PaintedApp) -> Painting {
+    let workspace = app.cx.update(|cx| window.entity(cx).unwrap());
+    app.update(window.into(), |window, cx| {
+        workspace.update(cx, |it, cx| it.toggle_pane(Pane::Git, window, cx));
+    });
+    app.paint(window.into())
+}
 
 fn open(entry: usize, window: WindowHandle<Workspace>, app: &mut PaintedApp) -> Painting {
     let handle: AnyWindowHandle = window.into();
@@ -44,13 +55,10 @@ fn turns_chevrons_and_numbers_lines() {
     let painting = app.paint(window.into());
     let icons = painting.sprites_of(theme::icon()).len();
     assert!(icons > 0);
-    assert_eq!(
-        [turned(&painting, 0.), turned(&painting, 1.)],
-        [icons - 1, 1]
-    );
+    assert_eq!([turned(&painting, 0.), turned(&painting, 1.)], [icons, 0]);
     let others = painting.sprites_of(theme::line_number()).len();
     let painting = open(0, window, &mut app);
-    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [1, 0]);
+    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [0, 0]);
 
     let painting = open(1, window, &mut app);
     let digits = painting.sprites_of(theme::line_number());
@@ -64,6 +72,8 @@ fn turns_chevrons_and_numbers_lines() {
         });
     });
     let painting = app.paint(window.into());
+    assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [1, 1]);
+    let painting = show_git(window, &mut app);
     assert_eq!([turned(&painting, 1.), turned(&painting, -1.)], [2, 1]);
 }
 
@@ -76,12 +86,13 @@ fn lights_up_the_hovered_button_of_a_row() {
     app.cx
         .update(|cx| crate::start(Some(folder.path().into()), None, cx));
     app.cx.run_until_parked();
-    let window: AnyWindowHandle = app.cx.update(|cx| cx.windows()[0]);
+    let workspace = app.cx.update(|cx| cx.windows()[0].downcast().unwrap());
+    let window: AnyWindowHandle = workspace.into();
     let is_lit = |painting: &Painting| {
         let lit = theme::hover_on_row().into();
         painting.quads.iter().any(|(_, color)| *color == lit)
     };
-    let painting = app.paint(window);
+    let painting = show_git(workspace, &mut app);
     let badge = theme::status(project::Status::Modified).into();
     let mut quads = painting.quads.iter().rev();
     let (badge, _) = quads.find(|(_, color)| *color == badge).unwrap();

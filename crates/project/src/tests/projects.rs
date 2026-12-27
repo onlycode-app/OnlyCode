@@ -80,6 +80,20 @@ fn saves_projects_and_reads_them_again() {
 }
 
 #[test]
+fn saves_the_layout_apart_from_the_projects() {
+    let settings = tempfile::tempdir().unwrap();
+    let library = Library::new(settings.path());
+    assert_eq!(library.read_layout().unwrap(), None);
+    let mut layout = Layout::default();
+    layout.left.width = 300.5;
+    library.save_layout(&layout).unwrap();
+    assert_eq!(library.read_layout().unwrap(), Some(layout));
+    assert_eq!(library.read().unwrap(), []);
+    fs::write(settings.path().join("layout.json"), "broken").unwrap();
+    assert!(library.read_layout().is_err() && library.read().is_ok());
+}
+
+#[test]
 fn opens_several_folders_as_one_project() {
     let (api, web) = (sample_folder(), sample_folder());
     for folder in [&api, &web] {

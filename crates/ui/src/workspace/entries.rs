@@ -2,8 +2,8 @@ use std::{io, time::Instant};
 
 use super::Workspace;
 use crate::{
-    entry_list::ROW_HEIGHT,
     reveal::{Frame, Reveal},
+    scale::ROW_HEIGHT,
 };
 use gpui::{Context, Pixels, Window};
 

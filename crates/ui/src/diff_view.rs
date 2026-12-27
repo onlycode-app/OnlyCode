@@ -127,7 +127,7 @@ impl Render for DiffView {
             .relative()
             .flex_1()
             .min_h_0()
-            .mb_4()
+            .mb_2()
             .flex()
             .font_family(theme::CODE_FONT)
             .text_size(metrics.font_size)

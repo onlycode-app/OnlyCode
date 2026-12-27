@@ -5,8 +5,8 @@ use project::Entry;
 
 use super::Workspace;
 use crate::{
-    entry_list::{self, ROW_HEIGHT},
-    island::MARGIN,
+    entry_list, entry_name::FULL_NAME_INSET, island::MARGIN, pane::Pane, panes::Side,
+    scale::ROW_HEIGHT,
 };
 
 pub(super) const SHOW_DELAY: Duration = Duration::from_millis(500);
@@ -70,12 +70,16 @@ impl Workspace {
         }
     }
 
-    pub fn fit_sidebar(&mut self, window: &Window, cx: &mut Context<Self>) {
+    pub fn fit_column(&mut self, side: Side, window: &Window, cx: &mut Context<Self>) {
+        if self.panes.side_of(Pane::Files) != side {
+            return;
+        }
         let widths = self
             .visible_entries()
             .map(|entry| entry_list::fitting_width(entry, window));
         if let Some(width) = widths.reduce(Pixels::max) {
-            self.sidebar_width = self.limit_sidebar(width.ceil(), window);
+            let window_width = window.viewport_size().width;
+            self.panes.set_width(side, width.ceil(), window_width);
             cx.notify();
         }
     }
@@ -95,11 +99,17 @@ impl Workspace {
         self.full_name = Some(FullName {
             index,
             hovered: Some(part),
-            max_width: window.viewport_size().width - MARGIN * 2.,
+            max_width: self.full_name_room(window),
             is_visible,
             _show: (!is_visible).then(|| Self::show_later(cx)),
         });
         cx.notify();
+    }
+
+    fn full_name_room(&self, window: &Window) -> Pixels {
+        let bar = self.panes.bar_width(self.panes.side_of(Pane::Files));
+        let before = MARGIN + bar + FULL_NAME_INSET;
+        window.viewport_size().width - before - MARGIN
     }
 
     fn show_later(cx: &Context<Self>) -> Task<()> {
@@ -123,10 +133,11 @@ impl Workspace {
 
     fn is_name_cut(&self, index: usize, window: &Window) -> bool {
         let mut entries = self.project.iter().flat_map(|project| project.entries());
-        let sidebar_width = self.limit_sidebar(self.sidebar_width, window);
+        let side = self.panes.side_of(Pane::Files);
+        let width = self.panes.width(side, window.viewport_size().width);
         entries
             .nth(index)
-            .is_some_and(|entry| entry_list::fitting_width(entry, window) > sidebar_width)
+            .is_some_and(|entry| entry_list::fitting_width(entry, window) > width)
     }
 
     fn visible_entries(&self) -> impl Iterator<Item = &Entry> {

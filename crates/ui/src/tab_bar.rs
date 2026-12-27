@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use gpui::{App, ClickEvent, Context, Div, Pixels, Stateful, div, prelude::*, px};
 
 use crate::{
-    file_icon, icon, open_tabs::Tab, tab_actions, tab_folder, theme, workspace::Workspace,
+    file_icon, icon, island::MARGIN, open_tabs::Tab, panes::Side, tab_actions, tab_folder, theme,
+    window_drag, workspace::Workspace,
 };
 
 const WINDOW_BUTTONS_WIDTH: Pixels = px(84.);
@@ -34,16 +35,30 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Div {
         .flex_1()
         .min_w_0()
         .gap_1()
-        .p_2()
+        .p_1()
         .overflow_x_scroll()
         .track_scroll(&open.scroll)
-        .children(tabs);
+        .children(tabs)
+        .child(window_drag::render().flex_1());
+
+    let panes = &workspace.panes;
+    let has_window_buttons = cfg!(target_os = "macos");
+    let room = if has_window_buttons {
+        let bar = panes.bar_width(Side::Left);
+        let covered = if bar > Pixels::ZERO {
+            bar + MARGIN
+        } else {
+            bar
+        };
+        (WINDOW_BUTTONS_WIDTH - covered) * (1. - panes.presence(Side::Left))
+    } else {
+        Pixels::ZERO
+    };
+
     div()
         .flex_none()
         .flex()
-        .when(workspace.is_under_window_buttons(), |bar| {
-            bar.pl(WINDOW_BUTTONS_WIDTH)
-        })
+        .child(window_drag::render().flex_none().w(room))
         .child(tabs)
         .children(tab_actions::render(workspace, cx))
 }

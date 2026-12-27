@@ -8,7 +8,7 @@ use highlight::{Span, Token};
 
 use crate::{settings, theme};
 
-const LINE_HEIGHT: f32 = 1.54;
+const LINE_HEIGHT: f32 = 1.5;
 const DIGIT_WIDTH: f32 = 0.615;
 
 pub type Background = (Range<usize>, Rgba);

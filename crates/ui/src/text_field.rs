@@ -12,6 +12,7 @@ use gpui::{
 use crate::{
     keymap::TEXT_FIELD_CONTEXT,
     menu::{Copy, Paste},
+    scale::LINE_HEIGHT,
     theme,
 };
 use drawing::TextArea;
@@ -161,10 +162,10 @@ impl Render for TextField {
             .on_mouse_move(cx.listener(Self::drag))
             .w_full()
             .px(px(10.))
-            .py(px(7.))
+            .py(px(5.))
             .rounded(px(8.))
             .when(self.text.is_multiline(), |field| {
-                field.py(px(2.)).rounded(px(7.)).line_height(px(20.))
+                field.py(px(2.)).rounded(px(7.)).line_height(LINE_HEIGHT)
             })
             .border_1()
             .border_color(border)

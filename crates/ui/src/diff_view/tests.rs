@@ -25,6 +25,7 @@ fn commit(folder: &TempDir) {
 
 pub fn show_everything(cx: &mut gpui::App) {
     crate::settings::change(cx, |settings| {
+        settings.font_size = 13.;
         settings.wraps_lines = false;
         settings.folds_lines = false;
     });

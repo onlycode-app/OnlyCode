@@ -58,7 +58,9 @@ fn stages_and_commits_from_the_panel(cx: &mut TestAppContext) {
 fn keeps_typed_messages_out_of_the_open_file(cx: &mut TestAppContext) {
     let (folder, mut window) = open_repository(cx);
     let cx = &mut window;
+    show_files(cx);
     press("entry-0", cx);
+    show_git(cx);
     press("commit-message", cx);
     cx.simulate_input("a b");
     keys("backspace", cx);
@@ -81,7 +83,9 @@ fn discards_files_and_stages_single_changes(cx: &mut TestAppContext) {
     let (folder, mut window) = open_repository(cx);
     let cx = &mut window;
     let read = |name: &str| fs::read_to_string(folder.path().join(name)).ok();
+    show_files(cx);
     press("entry-1", cx);
+    show_git(cx);
     press_hidden("group-Changes-3", "Discard-Changes", cx);
     assert!(is_shown("no-changes", cx) && is_shown("notice-Reverted", cx));
     assert_eq!(

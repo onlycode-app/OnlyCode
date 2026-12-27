@@ -2,6 +2,8 @@ mod actions;
 mod changes;
 mod chats;
 mod commands;
+mod pane_drag;
+
 mod diffs;
 mod editing;
 mod entries;
@@ -9,9 +11,10 @@ mod file_tabs;
 mod names;
 mod notices;
 mod opening;
-mod panels;
+mod panes;
 mod reverts;
 mod reviews;
+mod sidebar_drag;
 mod source_control;
 
 use std::{
@@ -24,36 +27,46 @@ use std::{
 pub use chats::OpenChat;
 use futures::channel::mpsc::{self, Sender};
 use gpui::{
-    App, Context, DragMoveEvent, Entity, FocusHandle, Focusable, Pixels, Task,
-    UniformListScrollHandle, Window, div, prelude::*,
+    App, Context, Entity, FocusHandle, Focusable, Pixels, Point, Task, UniformListScrollHandle,
+    Window, div, prelude::*,
 };
 use names::FullName;
 pub use names::Part;
 use notices::Notice;
-use panels::Panels;
-use project::Project;
+use pane_drag::Drag;
+use sidebar_drag::Settling;
+
+use project::{Layout, Project};
 use reverts::Undo;
 
 use crate::{
-    chat_sidebar,
+    activity_bar,
     diff_view::{Folding, Start},
-    island, main_area,
+    dock,
+    island::MARGIN,
+    main_area,
     menu_bar::MenuBar,
     open_tabs::OpenTabs,
+    panes::{Panes, Side},
     picker::Picker,
     project_sheet::ProjectSheet,
     reveal::Reveal,
     review::Review,
-    sidebar::{self, ResizeSidebar},
+    scale,
     source_control::SourceControl,
-    theme,
+    theme, window_drag,
 };
 
 pub struct Workspace {
     pub project: Option<Project>,
     pub tabs: OpenTabs,
     pub review: Entity<Review>,
-    pub panels: Panels,
+    pub panes: Panes,
+    saved_layout: Layout,
+    pub settings_menu: Option<Point<Pixels>>,
+    drag: Option<Drag>,
+    pub settling: Settling,
+
     pub changes_scroll: UniformListScrollHandle,
     places: HashMap<PathBuf, (Start, Folding)>,
     reverts: Vec<Undo>,
@@ -63,7 +76,6 @@ pub struct Workspace {
     pub selected_chat: Option<OpenChat>,
     saved_project: Option<String>,
     expanded_projects: HashSet<String>,
-    sidebar_width: Pixels,
     pub scroll: UniformListScrollHandle,
     reveal: Option<Reveal>,
     full_name: Option<FullName>,
@@ -84,7 +96,11 @@ impl Workspace {
             project: None,
             tabs: OpenTabs::default(),
             review: cx.new(|_| Review::default()),
-            panels: Panels::default(),
+            panes: Panes::default(),
+            saved_layout: Layout::default(),
+            settings_menu: None,
+            drag: None,
+            settling: Settling::default(),
             changes_scroll: UniformListScrollHandle::new(),
             places: HashMap::new(),
             reverts: Vec::new(),
@@ -94,7 +110,6 @@ impl Workspace {
             selected_chat: None,
             saved_project: None,
             expanded_projects: HashSet::new(),
-            sidebar_width: sidebar::DEFAULT_WIDTH,
             scroll: UniformListScrollHandle::new(),
             reveal: None,
             full_name: None,
@@ -107,24 +122,13 @@ impl Workspace {
             signals: sender,
             watcher: Task::ready(()),
         };
+        workspace.restore_layout(cx);
         if let Some(folder) = folder {
             workspace.open_folder(folder, cx);
         }
         Self::watch_review(&workspace.review, cx);
         Self::watch_changes(signals, cx);
         workspace
-    }
-
-    fn resize_sidebar(
-        &mut self,
-        drag: &DragMoveEvent<ResizeSidebar>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let edge = drag.event.position.x + island::MARGIN / 2.;
-        let width = window.viewport_size().width - island::MARGIN - edge;
-        self.sidebar_width = self.limit_sidebar(width, window);
-        cx.notify();
     }
 
     fn show_result<E: Display>(&mut self, result: Result<(), E>, cx: &mut Context<Self>) {
@@ -144,38 +148,48 @@ impl Render for Workspace {
         if let Some(view) = self.tabs.active_file_mut() {
             view.arrange(cx);
         }
-        let sidebar_width = self.limit_sidebar(self.sidebar_width, window);
         let frame = self.next_frame(window, cx);
-        let chat = self
-            .panels
-            .shows_chat
-            .then(|| chat_sidebar::render(self, cx));
-        let sidebar = self.panels.shows_sidebar;
-        let sidebar = sidebar.then(|| sidebar::render(self, sidebar_width, frame, cx));
-        let panels = div()
+        self.move_panes(window, cx);
+        self.forget_ended_drag(window, cx);
+        self.save_layout(cx);
+
+        let left = dock::render(self, Side::Left, frame, window, cx);
+        let right = dock::render(self, Side::Right, frame, window, cx);
+        let panes = div()
+            .relative()
             .flex_1()
             .min_h_0()
             .flex()
-            .children(chat)
-            .child(main_area::render(self, cx))
-            .children(sidebar.flatten());
+            .children(activity_bar::render_room(self, Side::Left))
+            .children(left)
+            .child(main_area::render(self, window, cx))
+            .children(right)
+            .children(activity_bar::render_room(self, Side::Right))
+            .child(activity_bar::render(self, window, cx));
+        let landing = self.render_landing(window, cx);
+        let edge = window_drag::render().absolute().top_0().w_full().h(MARGIN);
+
         let leaving_sheet = self.leaving_sheet.as_ref().map(|(sheet, _)| sheet.clone());
         let root = if self.project_sheet.is_some() || self.picker.is_some() {
             div()
         } else {
             self.handle_actions(div(), window, cx)
         };
-        root.relative()
+        scale::apply(root)
+            .relative()
             .size_full()
             .flex()
             .flex_col()
             .track_focus(&self.focus_handle)
-            .on_drag_move(cx.listener(Self::resize_sidebar))
+            .on_drag_move(cx.listener(Self::resize_column))
+            .on_drag_move(cx.listener(Self::drag_pane))
+            .on_drop(cx.listener(Self::drop_pane))
             .bg(theme::background())
             .text_color(theme::text())
-            .text_sm()
+            .child(edge)
             .children(self.menu_bar.clone())
-            .child(panels)
+            .child(panes)
+            .children(landing)
             .children(self.picker.as_ref().map(|(_, picker)| picker.clone()))
             .children(leaving_sheet)
             .children(self.project_sheet.clone())

@@ -8,15 +8,15 @@ use project::Command;
 
 use crate::{
     button, icon,
-    sidebar::PADDING,
+    scale::PADDING,
     source_control::{choice::Choice, rows::Row},
     theme,
     workspace::Workspace,
 };
 
 const ROW_LEFT: Pixels = px(5.);
-const MARK_SIZE: Pixels = px(18.);
-const MARK_TEXT_SIZE: Pixels = px(11.35);
+const MARK_SIZE: Pixels = px(16.);
+const MARK_TEXT_SIZE: Pixels = px(10.);
 const DISCARD: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/arrow-back-up.svg");
 const STAGE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/plus.svg");
 const UNSTAGE: &[u8] = include_bytes!("../../../assets/icons/interface/svgs/minus.svg");

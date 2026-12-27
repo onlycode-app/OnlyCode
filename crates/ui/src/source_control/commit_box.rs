@@ -2,7 +2,7 @@ use gpui::{ClickEvent, Context, Div, Stateful, div, prelude::*, px};
 use project::Repository;
 
 use super::{SourceControl, menus, primary::Primary};
-use crate::{entry_icon, sidebar::PADDING, theme, workspace::Workspace};
+use crate::{entry_icon, scale::PADDING, theme, workspace::Workspace};
 
 const DOWN: f32 = 1.;
 
@@ -55,7 +55,7 @@ fn render_primary(
         .debug_selector(|| "commit".into())
         .flex_1()
         .min_w_0()
-        .h(px(26.))
+        .h(px(24.))
         .items_center()
         .rounded_l(px(7.))
         .flex()

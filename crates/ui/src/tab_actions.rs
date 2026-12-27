@@ -7,7 +7,7 @@ use crate::{
     entry_icon,
     file_view::FileView,
     icon,
-    menu::{NextChange, OpenFile, PreviousChange, ShowChanges, ToggleFolds, ToggleWhitespace},
+    menu::{NextChange, OpenFile, PreviousChange, ToggleFolds, ToggleWhitespace},
     open_tabs::Tab,
     settings::{self, Settings},
     theme,
@@ -37,7 +37,7 @@ fn render_file_actions(
     let has_changes = workspace.review.read(cx).has_changes(&path);
     has_changes.then(|| {
         render_group().child(
-            button::render("open-changes", "Open Changes", &ShowChanges)
+            button::render_labeled("open-changes".into(), "Open Changes")
                 .on_click(
                     cx.listener(move |this, _, _, cx| this.open_diff_at_last_place(&path, cx)),
                 )

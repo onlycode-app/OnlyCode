@@ -8,15 +8,16 @@ use project::Entry;
 
 use crate::{
     entry_icon, entry_name, file_icon,
+    pane::Pane,
     reveal::Frame,
+    scale::ROW_HEIGHT,
     sidebar::{ROW_MARGIN, ROW_PADDING},
     theme,
     workspace::{Part, Workspace},
 };
 
-pub const ROW_HEIGHT: Pixels = px(26.5);
-const INDENT: Pixels = px(28.);
-const NAME_GAP: Pixels = px(8.);
+const INDENT: Pixels = px(16.);
+const NAME_GAP: Pixels = px(6.);
 const GUIDE_WIDTH: Pixels = px(1.);
 const GUIDE_GAP: Pixels = px(4.);
 
@@ -120,9 +121,10 @@ fn render_entry(
                 .child(entry_icon::render(entry, is_expanded, cx)),
         )
         .child(entry_name::render(index, &entry.name))
-        .children(
-            full_name.map(|max_width| entry_name::render_full(index, &entry.name, max_width, cx)),
-        )
+        .children(full_name.map(|max_width| {
+            let side = workspace.panes.side_of(Pane::Files);
+            entry_name::render_full(index, &entry.name, side, max_width, cx)
+        }))
 }
 
 pub fn fitting_width(entry: &Entry, window: &Window) -> Pixels {

@@ -56,8 +56,8 @@ pub fn open_changes(
     }
     let (_, mut window) = open_window(Some(folder.path().into()), cx);
     resize(width, &mut window);
-    drag_split_to(px(200.), &mut window);
-    keys("secondary-b", &mut window);
+    keys("secondary-alt-b", &mut window);
+    show_git(&mut window);
     press("change-0", &mut window);
     draw(&mut window);
     (folder, window)

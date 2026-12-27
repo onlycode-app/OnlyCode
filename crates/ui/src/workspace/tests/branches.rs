@@ -120,7 +120,7 @@ fn chooses_between_repositories(cx: &mut TestAppContext) {
     let (workspace, mut window) = open_window(Some(first.path().into()), cx);
     let cx = &mut window;
     cx.simulate_resize(size(px(1400.), px(1000.)));
-    refresh_changes(cx);
+    show_git(cx);
     press("initialize", cx);
     draw(cx);
     assert!(is_shown("no-changes", cx) && is_shown("commit-message", cx));

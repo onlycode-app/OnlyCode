@@ -4,7 +4,7 @@ use crate::diff_view::DiffView;
 use crate::{
     button, entry_icon, icon,
     menu::{CloseSearch, FindNext, FindPrevious},
-    theme,
+    scale, theme,
 };
 
 const CLOSE: &[u8] = include_bytes!("../../../../../assets/icons/interface/svgs/x.svg");
@@ -35,7 +35,7 @@ pub fn render(view: &DiffView, cx: &mut Context<DiffView>) -> Option<impl IntoEl
             )
         });
     Some(
-        div()
+        scale::apply(div())
             .debug_selector(|| format!("search-{current}-{count}"))
             .absolute()
             .top_0()
@@ -52,8 +52,6 @@ pub fn render(view: &DiffView, cx: &mut Context<DiffView>) -> Option<impl IntoEl
             .border_1()
             .border_color(theme::border())
             .bg(theme::background())
-            .font_family(".SystemUIFont")
-            .text_sm()
             .child(input)
             .child(
                 div()

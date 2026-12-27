@@ -19,8 +19,8 @@ use crate::{
     workspace::Workspace,
 };
 
-const SIDE_PADDING: Pixels = px(20.);
-const NUMBER_GAP: Pixels = px(32.);
+const SIDE_PADDING: Pixels = px(12.);
+const NUMBER_GAP: Pixels = px(20.);
 
 #[derive(Clone, Copy, PartialEq)]
 struct Layout {
@@ -90,7 +90,7 @@ impl FileView {
             .relative()
             .flex_1()
             .min_h_0()
-            .mb_4()
+            .mb_2()
             .flex()
             .flex_col()
             .font_family(theme::CODE_FONT)

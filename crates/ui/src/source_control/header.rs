@@ -1,15 +1,27 @@
-use gpui::{ClickEvent, Context, Div, div, prelude::*, px};
+use gpui::{ClickEvent, Context, Div, Stateful, div, prelude::*, px};
 use project::Repository;
 
 use super::{choice::Choice, menus};
-use crate::{button, icon, picker::Purpose, sidebar, theme, workspace::Workspace};
+use crate::{
+    button, icon,
+    pane::Pane,
+    picker::Purpose,
+    sidebar::{self, Header},
+    theme,
+    workspace::Workspace,
+};
 
 const BRANCH: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/git-branch.svg");
 const DOTS: &[u8] = include_bytes!("../../../../assets/icons/interface/svgs/dots.svg");
 
-pub fn render(repository: Option<&Repository>, cx: &mut Context<Workspace>) -> Div {
+pub fn render(
+    repository: Option<&Repository>,
+    header: Header,
+    cx: &mut Context<Workspace>,
+) -> Stateful<Div> {
     let buttons = repository.map(|repository| render_buttons(repository, cx));
-    sidebar::render_header_line()
+    header
+        .render(Pane::Git)
         .gap_2()
         .child(sidebar::render_title("Git".into()).flex_none())
         .children(buttons)
@@ -42,7 +54,7 @@ fn render_branch(repository: &Repository, cx: &mut Context<Workspace>) -> impl I
     button::render_labeled("branch".into(), "Switch or Create Branch")
         .flex_shrink(1.)
         .min_w_0()
-        .h(px(24.))
+        .h(px(22.))
         .py_0()
         .flex()
         .items_center()

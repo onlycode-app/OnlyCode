@@ -1,6 +1,6 @@
 use gpui::{Action, AnyView, App, Context, Render, Window, div, prelude::*};
 
-use crate::{shortcut, theme};
+use crate::{scale, shortcut, theme};
 
 struct Tooltip {
     label: &'static str,
@@ -32,7 +32,7 @@ impl Render for Tooltip {
     fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let action = self.action.as_deref();
         let shortcut = action.and_then(|action| shortcut::describe(action, window));
-        div()
+        scale::apply(div())
             .debug_selector(|| format!("tooltip-{}", self.label))
             .flex()
             .gap_2()
@@ -43,7 +43,6 @@ impl Render for Tooltip {
             .border_color(theme::border())
             .bg(theme::background())
             .text_color(theme::text())
-            .text_sm()
             .child(self.label)
             .children(shortcut.map(|shortcut| {
                 div()

@@ -13,7 +13,7 @@ fn selects_and_copies_code(cx: &mut TestAppContext) {
     let line = |line, cx: &mut VisualTestContext| cx.debug_bounds(line).unwrap();
     let (first, second) = (line("new-line-0", cx), line("new-line-1", cx));
     let none = Modifiers::default();
-    let start = point(first.left() + px(21.), first.center().y);
+    let start = point(first.left() + px(13.), first.center().y);
     cx.simulate_mouse_down(start, MouseButton::Left, none);
     let end = second.bottom_right() - point(px(1.), px(1.));
     cx.simulate_mouse_move(end, MouseButton::Left, none);
@@ -36,7 +36,7 @@ fn selects_and_copies_code(cx: &mut TestAppContext) {
     cx.simulate_mouse_up(last, MouseButton::Left, none);
     draw(cx);
     let selected = line("selected-empty-line-2", cx);
-    assert!(selected.size.width > px(0.) && selected.size.height == px(20.));
+    assert!(selected.size.width > px(0.) && selected.size.height == line_height(cx));
     assert!(!is_shown("selected-empty-line-3", cx));
 
     let right_click = |cx: &mut VisualTestContext| {
@@ -141,5 +141,5 @@ fn ignores_whitespace_on_request(cx: &mut TestAppContext) {
     press("toggle-whitespace", cx);
     draw(cx);
     let moved = cx.debug_bounds("check-change-0-Empty").unwrap().top();
-    assert_eq!(moved, start + px(20.));
+    assert_eq!(moved, start + line_height(cx));
 }
