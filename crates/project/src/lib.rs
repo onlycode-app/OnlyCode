@@ -47,8 +47,8 @@ impl Project {
         &self.root
     }
 
-    pub fn status(&self, entry: &Entry) -> Option<Status> {
-        self.changes.status(&entry.path)
+    pub fn status(&self, path: &Path) -> Option<Status> {
+        self.changes.status(path)
     }
 
     pub fn update_changes(&mut self, changes: Changes) -> bool {
