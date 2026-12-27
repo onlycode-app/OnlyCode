@@ -37,6 +37,7 @@ actions!(
         ToggleSidebar,
         ToggleWhitespace,
         ToggleWrap,
+        Undo,
         UndoRevert,
         ZoomIn,
         ZoomOut
@@ -54,6 +55,7 @@ pub fn update(cx: &mut App) {
             MenuItem::action("Close Tab", CloseTab),
         ]),
         Menu::new("Edit").items([
+            MenuItem::action("Undo", Undo),
             MenuItem::action("Undo Revert", UndoRevert),
             MenuItem::separator(),
             MenuItem::action("Copy", Copy),

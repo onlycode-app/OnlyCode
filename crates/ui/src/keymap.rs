@@ -73,6 +73,7 @@ fn global_keys() -> Vec<KeyBinding> {
         KeyBinding::new(main!("-"), ZoomOut, None),
         KeyBinding::new(main!("0"), ResetZoom, None),
         KeyBinding::new(main!("z"), UndoRevert, None),
+        KeyBinding::new(main!("z"), Undo, Some(EDITOR_CONTEXT)),
     ]
 }
 

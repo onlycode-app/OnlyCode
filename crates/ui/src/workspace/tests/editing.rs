@@ -40,6 +40,9 @@ fn edits_with_the_keyboard(cx: &mut TestAppContext) {
         ("backspace backspace", "a ``\ttwo\r\n"),
         ("enter up tab", "    a ``\r\n\ttwo\r\n"),
         ("down down down z left up y", "    a ``\r\ny\ttwo\r\nz"),
+        ("secondary-z secondary-z", "    a ``\r\n\ttwo\r\n"),
+        ("secondary-z secondary-z", "a ``\ttwo\r\n"),
+        ("secondary-z secondary-z x", "a ``\r\nxx\ttwo\r\n"),
     ];
     for (keystrokes, expected) in cases {
         if keystrokes == "a b" {
@@ -80,6 +83,15 @@ fn selects_with_the_mouse(cx: &mut TestAppContext) {
     let selected = cx.debug_bounds("selected-empty-line-0").unwrap();
     assert!(selected.size.width > px(0.) && selected.size.height == px(20.));
     assert!(!is_shown("selected-empty-line-1", cx));
+    for expected in [
+        "new\nthree\n",
+        "    \tone\n    two\nthree\n",
+        "\tone\ntwo\nthree\n",
+        "\tone\ntwo\nthree\n",
+    ] {
+        keys("secondary-z", cx);
+        assert_eq!(text(workspace, cx), expected);
+    }
 }
 
 #[gpui::test]
@@ -130,6 +142,18 @@ fn saves_on_request_or_by_itself(cx: &mut TestAppContext) {
     keys(keymap::SAVE, cx);
     assert!(!is_shown("unsaved-0", cx));
     assert_eq!(read(), "aone\n");
+    click("entry-0", cx);
+    keys("secondary-z", cx);
+    assert_eq!(text(&workspace, cx), "one\n");
+    cx.simulate_input("a");
+    keys(keymap::SAVE, cx);
+    fs::write(folder.path().join("a.md"), "").unwrap();
+    click("entry-0", cx);
+    keys("secondary-z", cx);
+    assert_eq!(text(&workspace, cx), "");
+    cx.simulate_input("one");
+    keys("enter up a", cx);
+    keys(keymap::SAVE, cx);
 
     assert!(!is_autosave_checked(cx));
     cx.dispatch_action(menu::ToggleAutosave);

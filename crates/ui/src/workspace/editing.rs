@@ -10,7 +10,7 @@ use super::Workspace;
 use crate::{
     file_view::FileView,
     keymap::EDITOR_CONTEXT,
-    menu::{Paste, Save, ToggleAutosave},
+    menu::{Paste, Save, ToggleAutosave, Undo},
     settings,
 };
 
@@ -36,6 +36,9 @@ impl Workspace {
                 this.edit(window, cx, |view, cx| {
                     view.insert(&text.unwrap_or_default(), cx);
                 });
+            }))
+            .on_action(cx.listener(|this, _: &Undo, window, cx| {
+                this.edit(window, cx, FileView::undo);
             }))
             .on_key_down(cx.listener(Self::press_key))
     }
