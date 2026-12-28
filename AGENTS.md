@@ -1,7 +1,7 @@
 - After completing your task, always run `scripts/ci.sh`.
 - Don't write comments. Only important decisions get an ADR, in `docs/ADR`.
 - A file should not exceed 200 lines.
-- A function should have a single responsibility.
-- Keep tests in a separate file from the source code.
-- To add a test, find the most similar existing test and extend it. Only create a new test when no existing test can be extended.
-- Test all behavior that can be meaningfully tested. Use the coverage report to find what you missed, but never write a test only to raise coverage: every test must be able to fail when the behavior breaks. Leave code that cannot be meaningfully tested uncovered.
+- Search for an existing helper before writing a new one.
+- Add a check only when you can name how the bad value gets there.
+- Extend the most similar existing test. Only create a new test when no existing test can be extended.
+- Test all meaningful behavior. Every test must fail when the behavior it covers breaks. Never add one only for coverage.
